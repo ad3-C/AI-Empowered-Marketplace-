@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  role          Role      @default(USER)
+  tier          UserTier  @default(GENERAL)
+  balance       Float     @default(0.0)
+  totalEarnings Float     @default(0.0)
+  subscription  Subscription?
+  products      Product[]
+  orders        Order[]
+  createdAt     DateTime  @default(now())
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  productId       String   @unique // e.g., PROD-XYZ
+  title           String
+  description     String   @db.Text
+  basePrice       Float
+  category        String
+  language        String
+  sellerId        String
+  seller          User     @relation(fields: [sellerId], references: [id])
+  aiGenerated     Boolean  @default(true)
+  qualityScore    Int      @default(90)
+  doi             String?  @unique
+  qrCode          String?
+  salesCount      Int      @default(0)
+  totalRevenue    Float    @default(0.0)
+  createdAt       DateTime @default(now())
+  
+  @@index([category, language]) // 🔥 Optimization: Fast Marketplace Filtering
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  orderNumber     String   @unique
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  totalAmount     Float
+  platformFee     Float    // 20%
+  sellerAmount    Float    // 70%
+  status          OrderStatus @default(PAID)
+  createdAt       DateTime @default(now())
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserTier {
+  GENERAL
+  RESEARCHER
+  STUDENT
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SETTLED
+}
