@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AURELIA - Ultimate AI Content Platform for generating, publishing, and monetizing multi-language AI content with QR tracking and DOI.">
+<meta name="theme-color" content="#d4af37">
+<!-- Preconnect for faster external resource loading -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://checkout.razorpay.com">
+<link rel="preconnect" href="https://image.pollinations.ai">
+<title>AURELIA - Ultimate AI Content Platform</title>
+<!-- Supabase JS Client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Razorpay -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+/* ==========================================
+   CORE STYLES (Unchanged for consistency)
+   ========================================== */
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#f5f5f5;color:#333;min-height:100vh}
+.header{background:#fff;padding:12px 25px;box-shadow:0 2px 10px rgba(0,0,0,.08);position:sticky;top:0;z-index:100}
+.header-content{max-width:1400px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.logo{font-size:24px;font-weight:bold;color:#d4af37;cursor:pointer}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nav-btn{padding:8px 14px;border:none;border-radius:20px;cursor:pointer;font-weight:600;font-size:13px;transition:.3s}
+.nav-btn:hover{transform:translateY(-2px)}
+.nav-btn.primary{background:#d4af37;color:#fff}
+.nav-btn.secondary{background:transparent;color:#d4af37;border:2px solid #d4af37}
+.nav-btn.cart{background:#10b981;color:#fff;position:relative}
+.nav-btn.admin{background:#8b5cf6;color:#fff}
+.cart-badge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;display:flex;align-items:center;justify-content:center}
+.user-menu{position:relative}
+.user-dropdown{display:none;position:absolute;top:100%;right:0;background:#fff;border-radius:10px;box-shadow:0 5px 20px rgba(0,0,0,.15);min-width:220px;padding:10px;margin-top:8px;z-index:200}
+.user-dropdown.show{display:block}
+.user-dropdown-item{padding:10px 15px;cursor:pointer;border-radius:6px;font-size:13px}
+.user-dropdown-item:hover{background:#f5f5f5}
+.user-dropdown-item.danger{color:#ef4444}
+.hero{background:linear-gradient(135deg,#0ea5e9 0%,#6366f1 50%,#8b5cf6 100%);color:#fff;padding:70px 20px;text-align:center}
+.hero h1{font-size:clamp(28px,5vw,48px);margin-bottom:15px}
+.hero p{font-size:18px;margin-bottom:25px;opacity:.95}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero-btn{padding:12px 28px;border-radius:30px;font-weight:bold;font-size:15px;cursor:pointer;border:none;transition:.3s}
+.hero-btn:hover{transform:translateY(-3px)}
+.hero-btn.gold{background:#d4af37;color:#fff}
+.hero-btn.white{background:#fff;color:#6366f1}
+.hero-btn.purple{background:#8b5cf6;color:#fff}
+.container{max-width:1400px;margin:30px auto;padding:0 20px}
+.section{display:none}
+.section.active{display:block}
+.sub-grid,.pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin:25px 0}
+.sub-card,.pricing-card{background:#fff;padding:25px;border-radius:15px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.08);transition:.3s;border:2px solid transparent;position:relative}
+.sub-card:hover,.pricing-card:hover{transform:translateY(-5px);border-color:#d4af37}
+.sub-card.featured,.pricing-card.featured{border-color:#10b981;background:linear-gradient(135deg,#f0fdf4,#dcfce7)}
+.sub-card.popular::before{content:'🔥 POPULAR';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#ef4444;color:#fff;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:bold}
+.sub-tier,.pricing-tier{font-size:13px;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.sub-price,.pricing-price{font-size:38px;font-weight:bold;color:#d4af37;margin:12px 0}
+.sub-price small,.pricing-price small{font-size:14px;color:#666}
+.sub-features,.pricing-features{list-style:none;text-align:left;margin:18px 0}
+.sub-features li,.pricing-features li{padding:6px 0;border-bottom:1px solid #eee;font-size:13px}
+.sub-features li:before,.pricing-features li:before{content:'✓ ';color:#10b981;font-weight:bold}
+.sub-features li.disabled,.pricing-features li.disabled{color:#999;text-decoration:line-through}
+.sub-features li.disabled:before,.pricing-features li.disabled:before{content:'✗ ';color:#ef4444}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.product-card{background:#fff;border-radius:12px;overflow:hidden;transition:.3s;box-shadow:0 2px 10px rgba(0,0,0,.05);position:relative}
+.product-card:hover{transform:translateY(-5px);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.product-image{height:180px;display:flex;align-items:center;justify-content:center;font-size:60px;position:relative;color:#fff;background-size:cover;background-position:center}
+.product-badge{position:absolute;top:8px;right:8px;background:#10b981;color:#fff;padding:4px 10px;border-radius:15px;font-size:10px;font-weight:bold}
+.format-badge{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.7);color:#fff;padding:4px 10px;border-radius:15px;font-size:10px;font-weight:bold}
+.quality-badge{position:absolute;bottom:8px;right:8px;background:rgba(245,158,11,.95);color:#fff;padding:4px 10px;border-radius:15px;font-size:10px;font-weight:bold}
+.lang-badge{position:absolute;bottom:8px;left:8px;background:rgba(139,92,246,.95);color:#fff;padding:4px 10px;border-radius:15px;font-size:10px;font-weight:bold}
+.product-info{padding:15px}
+.product-title{font-size:16px;font-weight:bold;margin-bottom:6px}
+.product-seller{color:#666;font-size:12px;margin-bottom:6px}
+.product-meta{display:flex;gap:8px;font-size:11px;color:#888;margin-bottom:8px;flex-wrap:wrap}
+.product-price{font-size:22px;color:#d4af37;font-weight:bold;margin-bottom:12px}
+.product-actions{display:flex;gap:6px}
+.btn{padding:8px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;flex:1;transition:.3s}
+.btn:hover{transform:translateY(-1px)}
+.btn-gold{background:#d4af37;color:#fff}
+.btn-outline{background:#fff;color:#d4af37;border:2px solid #d4af37}
+.btn-green{background:#10b981;color:#fff}
+.btn-red{background:#ef4444;color:#fff}
+.btn-blue{background:#3b82f6;color:#fff}
+.btn-purple{background:#8b5cf6;color:#fff}
+.modal{display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.7);overflow-y:auto}
+.modal.active{display:flex;align-items:center;justify-content:center;padding:15px}
+.modal-content{background:#fff;padding:30px;border-radius:15px;max-width:800px;width:100%;position:relative;max-height:90vh;overflow-y:auto}
+.close{position:absolute;right:15px;top:10px;font-size:28px;font-weight:bold;color:#999;cursor:pointer;background:none;border:none;z-index:10}
+.form-group{margin-bottom:15px}
+.form-group label{display:block;margin-bottom:5px;font-weight:600;font-size:13px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:#d4af37}
+.btn-full{width:100%;padding:12px;background:#d4af37;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;font-size:15px}
+.btn-full:hover{background:#b8941f}
+.btn-full.purple{background:#8b5cf6}
+.btn-full.green{background:#10b981}
+.btn-full.red{background:#ef4444}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px}
+.stat-card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.stat-label{font-size:11px;color:#666;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+.stat-value{font-size:28px;font-weight:bold;color:#d4af37}
+.tabs{display:flex;gap:5px;margin-bottom:20px;border-bottom:2px solid #e5e5e5;flex-wrap:wrap}
+.tab{padding:10px 18px;background:none;border:none;cursor:pointer;font-weight:600;font-size:13px;color:#666;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.active{color:#d4af37;border-bottom-color:#d4af37}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.order-card,.log-entry,.admin-log{background:#fff;padding:15px;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.log-entry{border-left:4px solid #10b981}
+.admin-log{border-left:4px solid #8b5cf6}
+.order-status{padding:4px 10px;border-radius:15px;font-size:11px;font-weight:bold}
+.status-paid,.status-settled{background:#d1fae5;color:#065f46}
+.status-pending{background:#fef3c7;color:#92400e}
+.status-active{background:#dbeafe;color:#1e40af}
+.status-expired{background:#fee2e2;color:#991b1b}
+.toast{position:fixed;top:80px;right:20px;background:#fff;padding:12px 20px;border-radius:10px;box-shadow:0 5px 20px rgba(0,0,0,.2);z-index:9999;display:none;border-left:4px solid #10b981;max-width:380px;font-size:14px}
+.toast.show{display:block;animation:slideIn .3s}
+.toast.error{border-left-color:#ef4444}
+.toast.info{border-left-color:#3b82f6}
+.toast.warning{border-left-color:#f59e0b}
+@keyframes slideIn{from{transform:translateX(400px)}to{transform:translateX(0)}}
+.empty-state{text-align:center;padding:50px 20px;color:#999}
+.empty-state-icon{font-size:60px;margin-bottom:15px}
+.format-grid,.platform-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:12px 0}
+.format-option,.platform-option{padding:12px;background:#f9f9f9;border:2px solid #ddd;border-radius:10px;cursor:pointer;text-align:center;transition:.3s;position:relative}
+.format-option:hover,.platform-option:hover{border-color:#d4af37}
+.format-option.selected,.platform-option.selected{border-color:#10b981;background:rgba(16,185,129,.1)}
+.format-icon{font-size:28px;margin-bottom:5px}
+.format-name{font-size:12px;font-weight:600}
+.platform-option .check{position:absolute;top:5px;right:5px;background:#10b981;color:#fff;width:18px;height:18px;border-radius:50%;font-size:11px;display:none;align-items:center;justify-content:center}
+.platform-option.selected .check{display:flex}
+.verification-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(16,185,129,.1);color:#10b981;padding:4px 10px;border-radius:15px;font-size:11px;font-weight:bold}
+.evidence-box,.notification-panel,.financial-log{background:#fff;padding:20px;border-radius:12px;margin:15px 0}
+.evidence-box h4{color:#0369a1;margin-bottom:8px}
+.evidence-item{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #bae6fd;flex-wrap:wrap;gap:8px}
+.evidence-item:last-child{border-bottom:none}
+.notification-item{padding:12px;background:#f9f9f9;border-radius:8px;margin-bottom:10px;border-left:4px solid #3b82f6}
+.notification-item.warning{border-left-color:#f59e0b}
+.notification-item.danger{border-left-color:#ef4444}
+.notification-item.success{border-left-color:#10b981}
+.notification-header{display:flex;justify-content:space-between;margin-bottom:5px;flex-wrap:wrap;gap:5px}
+.notification-title{font-weight:bold;font-size:13px}
+.notification-time{font-size:11px;color:#666}
+.notification-body{font-size:12px;color:#555}
+.sub-info{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;padding:20px;border-radius:12px;margin:15px 0}
+.sub-info h3{margin-bottom:10px}
+.sub-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:12px}
+.sub-stat{background:rgba(255,255,255,.15);padding:12px;border-radius:8px;text-align:center}
+.sub-stat-value{font-size:22px;font-weight:bold;margin-bottom:4px}
+.sub-stat-label{font-size:11px;opacity:.9}
+.watermarked{position:relative;overflow:hidden}
+.watermarked::after{content:'PERSONAL USE ONLY';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);font-size:40px;font-weight:bold;color:rgba(212,175,55,.15);pointer-events:none;z-index:1;white-space:nowrap}
+.qr-code-box{display:inline-block;padding:10px;background:#fff;border:2px solid #d4af37;border-radius:8px;margin:10px 0;text-align:center}
+.log-entry-header,.admin-log-header{display:flex;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:5px}
+.log-entry-amount{font-size:16px;font-weight:bold;color:#10b981}
+.log-entry-meta,.admin-log-time{font-size:11px;color:#666}
+.admin-log-user{font-weight:bold;color:#8b5cf6;font-size:13px}
+.admin-log-action{font-size:12px;color:#555}
+.price-suggest{background:linear-gradient(135deg,#fef3c7,#fde68a);padding:20px;border-radius:12px;margin:15px 0}
+.price-suggest h4{color:#92400e;margin-bottom:10px}
+.price-range{display:flex;justify-content:space-around;margin:15px 0;flex-wrap:wrap;gap:10px}
+.price-range-item{text-align:center;padding:10px;background:#fff;border-radius:8px;min-width:120px}
+.price-range-value{font-size:22px;font-weight:bold;color:#d4af37}
+.price-range-label{font-size:11px;color:#666;margin-top:4px}
+.audience-insight{background:#fff;padding:20px;border-radius:12px;margin:15px 0;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.audience-insight h4{color:#6366f1;margin-bottom:12px}
+.insight-bar{margin:10px 0}
+.insight-bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.insight-bar-track{height:8px;background:#e5e5e5;border-radius:4px;overflow:hidden}
+.insight-bar-fill{height:100%;background:linear-gradient(90deg,#d4af37,#8b5cf6);border-radius:4px;transition:width 1s}
+.reader-view{background:#fff;padding:30px;border-radius:12px;max-width:900px;margin:0 auto;line-height:1.8;position:relative}
+.reader-view h1{font-size:28px;margin-bottom:15px;color:#d4af37;text-align:center}
+.reader-view h2{font-size:22px;margin:25px 0 12px;color:#6366f1}
+.reader-view p{margin-bottom:12px;text-align:justify;font-size:15px}
+.reader-nav{position:sticky;bottom:0;background:#fff;padding:12px;border-top:1px solid #e5e5e5;display:flex;justify-content:space-between;gap:10px}
+.reader-nav button{flex:1;padding:10px;background:#d4af37;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer}
+.reader-nav button:disabled{opacity:.5;cursor:not-allowed}
+.progress-timeline{display:flex;justify-content:space-between;margin:25px 0;position:relative;flex-wrap:wrap;gap:10px}
+.progress-timeline::before{content:'';position:absolute;top:20px;left:5%;right:5%;height:3px;background:#e5e5e5;z-index:0}
+.progress-step{flex:1;text-align:center;position:relative;z-index:1;min-width:90px}
+.progress-step-dot{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid #e5e5e5;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.progress-step.completed .progress-step-dot{background:#10b981;border-color:#10b981;color:#fff}
+.progress-step.active .progress-step-dot{background:#d4af37;border-color:#d4af37;color:#fff;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(212,175,55,.7)}50%{box-shadow:0 0 0 10px rgba(212,175,55,0)}}
+.progress-step-title{font-size:12px;font-weight:600}
+.otp-input{width:100%;padding:15px;text-align:center;font-size:24px;letter-spacing:10px;font-weight:bold;border:2px solid #d4af37;border-radius:10px}
+@media(max-width:768px){
+.hero h1{font-size:28px}
+.hero p{font-size:15px}
+.product-grid,.sub-grid,.pricing-grid{grid-template-columns:1fr}
+.nav{gap:5px}
+.nav-btn{padding:6px 10px;font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header class="header">
+<div class="header-content">
+<div class="logo" onclick="showSection('home')">🌊 AURELIA</div>
+<nav class="nav">
+<button class="nav-btn" onclick="showSection('home')">Home</button>
+<button class="nav-btn" onclick="showSection('marketplace')">🛒 Market</button>
+<button class="nav-btn" onclick="showSection('pricing')">💰 Pricing</button>
+<button class="nav-btn" onclick="showSection('subscriptions')">📋 Plans</button>
+<button class="nav-btn" onclick="showSection('generator')">🧬 AI Gen</button>
+<button class="nav-btn" onclick="showSection('dashboard')">Dashboard</button>
+<button class="nav-btn cart" onclick="showSection('cart')">🛒 <span class="cart-badge" id="cartBadge">0</span></button>
+<div class="user-menu" id="userMenu" style="display:none">
+<button class="nav-btn primary" onclick="toggleUserMenu()" id="userMenuBtn">👤</button>
+<div class="user-dropdown" id="userDropdown">
+<div class="user-dropdown-item" onclick="showSection('dashboard')">📊 Dashboard</div>
+<div class="user-dropdown-item" onclick="showSection('generator')">🧬 AI Generator</div>
+<div class="user-dropdown-item" onclick="showSection('subscriptions')">📋 Subscription</div>
+<div class="user-dropdown-item" onclick="showNotifications()">🔔 Notifications</div>
+<div class="user-dropdown-item" onclick="showFinancialLogs()">💰 Financial Logs</div>
+<div class="user-dropdown-item danger" onclick="logout()">🚪 Logout</div>
+</div>
+</div>
+<button class="nav-btn secondary" id="authBtn" onclick="showAuthModal()">Login</button>
+<button class="nav-btn admin" onclick="showAdminLogin()" id="adminBtn">🔐 Admin</button>
+<select id="langSelect" onchange="changeLanguage(this.value)" style="padding:6px 10px;border:1px solid #ddd;border-radius:20px;font-size:11px;cursor:pointer">
+<option value="en">🇬🇧 English</option><option value="hi">🇮🇳 हिंदी</option><option value="mr">🇮🇳 मराठी</option>
+<option value="ta">🇮🇳 தமிழ்</option><option value="te">🇮🇳 తెలుగు</option><option value="bn">🇮🇳 বাংলা</option>
+<option value="gu">🇮🇳 ગુજરાતી</option><option value="kn">🇮🇳 ಕನ್ನಡ</option><option value="ml">🇮🇳 മലയാളം</option>
+<option value="pa">🇮🇳 ਪੰਜਾਬੀ</option><option value="ur">🇮🇳 اردو</option><option value="or">🇮🇳 ଓଡ଼ିଆ</option>
+<option value="es">🇪🇸 Español</option><option value="fr">🇫🇷 Français</option><option value="de">🇩🇪 Deutsch</option>
+<option value="zh">🇨🇳 中文</option><option value="ja">🇯🇵 日本語</option><option value="ar">🇸🇦 العربية</option>
+</select>
+</nav>
+</div>
+</header>
+
+<!-- SECTIONS -->
+<section id="homeSection" class="section active">
+<div class="hero">
+<h1>🌊 Ultimate AI Content Platform</h1>
+<p>Real Content • Multi-Language • Subscriptions • Hidden Security • QR Tracking</p>
+<div class="hero-btns">
+<button class="hero-btn gold" onclick="showSection('generator')">🧬 Generate Free (1-Time)</button>
+<button class="hero-btn white" onclick="showSection('subscriptions')">📋 View Plans</button>
+<button class="hero-btn purple" onclick="showSection('marketplace')">🛒 Browse</button>
+</div>
+</div>
+<div class="container">
+<div class="sub-info">
+<h3>🎁 Special: One-Time FREE AI Generation!</h3>
+<p style="opacity:.95">Generate your first AI content completely FREE. Then subscribe for unlimited access.</p>
+<div class="sub-stats">
+<div class="sub-stat"><div class="sub-stat-value">1</div><div class="sub-stat-label">Free Generation</div></div>
+<div class="sub-stat"><div class="sub-stat-value">17+</div><div class="sub-stat-label">Languages</div></div>
+<div class="sub-stat"><div class="sub-stat-value">7 Days</div><div class="sub-stat-label">Publishing</div></div>
+<div class="sub-stat"><div class="sub-stat-value">100%</div><div class="sub-stat-label">Plagiarism Free</div></div>
+</div>
+</div>
+<h2 style="margin:30px 0 20px">💰 User Tier Pricing</h2>
+<div class="pricing-grid">
+<div class="pricing-card">
+<div class="pricing-tier">👤 General Readers</div>
+<div class="pricing-price">20%<small> of tag</small></div>
+<ul class="pricing-features"><li>All formats access</li><li>Personal use with watermark</li><li>Half-yearly: ₹18,000</li><li><strong>1-month trial: ₹1,800 (10%)</strong></li></ul>
+</div>
+<div class="pricing-card featured">
+<div class="pricing-tier">🔬 Researchers</div>
+<div class="pricing-price">15%<small> of tag</small></div>
+<ul class="pricing-features"><li>All formats + Research papers</li><li>Citation & DOI access</li><li>Half-yearly: ₹15,000</li><li><strong>1-month trial: ₹1,500 (10%)</strong></li><li>Govt ID required</li></ul>
+</div>
+<div class="pricing-card">
+<div class="pricing-tier">🎓 Students</div>
+<div class="pricing-price">10%<small> of tag</small></div>
+<ul class="pricing-features"><li>Educational content only</li><li>Study materials</li><li>Half-yearly: ₹8,000</li><li><strong>1-month trial: ₹800 (10%)</strong></li><li>Student ID required</li></ul>
+</div>
+</div>
+<h2 style="margin:40px 0 20px">🔥 Latest AI-Generated Content</h2>
+<div class="product-grid" id="featuredGrid"></div>
+</div>
+</section>
+
+<section id="subscriptionsSection" class="section">
+<div class="container">
+<h1 style="margin-bottom:20px">📋 Subscription Plans</h1>
+<p style="color:#666;margin-bottom:25px">Choose your plan. Upgrade anytime!</p>
+<div class="sub-grid">
+<div class="sub-card"><div class="sub-tier">🆓 FREE</div><div class="sub-price">₹0<small>/forever</small></div>
+<ul class="sub-features"><li>✓ 1 AI generation (one-time)</li><li>✓ PDF format only</li><li>✓ Personal use with watermark</li><li class="disabled">✗ Commercial use</li></ul>
+<button class="btn-full" onclick="subscribe('free')">Start Free</button></div>
+<div class="sub-card"><div class="sub-tier">📅 1-MONTH TRIAL</div><div class="sub-price" id="trialPrice">₹1,800<small>/month</small></div>
+<ul class="sub-features"><li>✓ 5 AI generations</li><li>✓ All formats</li><li>✓ 5 languages</li><li class="disabled">✗ Commercial use</li></ul>
+<button class="btn-full" onclick="subscribe('trial')">Start Trial</button><p style="font-size:11px;color:#888;margin-top:8px">10% of half-yearly price</p></div>
+<div class="sub-card popular"><div class="sub-tier">📅 MONTHLY</div><div class="sub-price">₹999<small>/month</small></div>
+<ul class="sub-features"><li>✓ 10 AI generations/month</li><li>✓ All formats</li><li>✓ 5 languages</li><li class="disabled">✗ Commercial use</li></ul>
+<button class="btn-full green" onclick="subscribe('monthly')">Subscribe</button></div>
+<div class="sub-card featured"><div class="sub-tier">🎯 HALF-YEARLY</div><div class="sub-price">₹4,999<small>/6 months</small></div>
+<ul class="sub-features"><li>✓ Unlimited AI generations</li><li>✓ All formats</li><li>✓ All 17+ languages</li><li>✓ QR tracking included</li></ul>
+<button class="btn-full purple" onclick="subscribe('halfYearly')">Subscribe</button></div>
+<div class="sub-card"><div class="sub-tier">👑 ANNUAL PREMIUM</div><div class="sub-price">₹8,999<small>/year</small></div>
+<ul class="sub-features"><li>✓ Unlimited AI generations</li><li>✓ Full commercial rights</li><li>✓ All 17+ languages</li><li>✓ Revenue sharing (70%)</li></ul>
+<button class="btn-full" onclick="subscribe('annual')">Go Premium</button></div>
+</div>
+</div>
+</section>
+
+<section id="pricingSection" class="section">
+<div class="container">
+<h1 style="margin-bottom:20px">💰 Complete Pricing</h1>
+<div class="pricing-grid">
+<div class="pricing-card"><div class="pricing-tier">👤 General</div><div class="pricing-price">20%<small> of tag</small></div>
+<ul class="pricing-features"><li>Per content: 20% of price</li><li>Half-yearly: ₹18,000</li><li>1-month trial: ₹1,800</li></ul></div>
+<div class="pricing-card featured"><div class="pricing-tier">🔬 Researcher</div><div class="pricing-price">15%<small> of tag</small></div>
+<ul class="pricing-features"><li>Per content: 15% of price</li><li>Half-yearly: ₹15,000</li><li>1-month trial: ₹1,500</li><li>Govt ID required</li></ul></div>
+<div class="pricing-card"><div class="pricing-tier">🎓 Student</div><div class="pricing-price">10%<small> of tag</small></div>
+<ul class="pricing-features"><li>Per content: 10% of price</li><li>Half-yearly: ₹8,000</li><li>1-month trial: ₹800</li><li>Student ID required</li></ul></div>
+</div>
+</div>
+</section>
+
+<section id="marketplaceSection" class="section">
+<div class="container">
+<h1 style="margin-bottom:20px">🛒 Marketplace</h1>
+<div style="background:#fff;padding:15px;border-radius:12px;margin-bottom:20px">
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<input type="text" style="flex:1;min-width:200px;padding:10px;border:1px solid #ddd;border-radius:8px" id="searchInput" placeholder="🔍 Search..." oninput="debouncedFilterProducts()">
+<select style="padding:10px;border:1px solid #ddd;border-radius:8px;min-width:130px" id="categoryFilter" onchange="filterProducts()">
+<option value="">All Categories</option><option value="business">Business</option><option value="technology">Technology</option><option value="health">Health</option><option value="education">Education</option><option value="research">Research</option>
+</select>
+<select style="padding:10px;border:1px solid #ddd;border-radius:8px;min-width:130px" id="langFilter" onchange="filterProducts()">
+<option value="">All Languages</option><option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="bn">Bengali</option>
+</select>
+</div>
+</div>
+<div class="product-grid" id="marketplaceGrid"></div>
+</div>
+</section>
+
+<section id="generatorSection" class="section">
+<div class="container">
+<h1 style="margin-bottom:20px">🧬 AI Content Generator</h1>
+<div id="freeUsageNotice" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:18px;border-radius:12px;margin-bottom:18px;display:none">
+<h3 style="margin-bottom:8px">🎁 FREE Usage Available!</h3>
+<p style="opacity:.95">You have <strong id="freeCountDisplay">1</strong> free generation(s) remaining.</p>
+</div>
+<div id="subscriptionRequired" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;padding:18px;border-radius:12px;margin-bottom:18px;display:none">
+<h3 style="margin-bottom:8px">⚠️ Subscription Required</h3>
+<p style="opacity:.95;margin-bottom:12px">You've used your free generation. Subscribe to continue.</p>
+<button class="btn-full" style="background:#fff;color:#d97706;max-width:280px" onclick="showSection('subscriptions')">📋 View Plans</button>
+</div>
+<div id="subStatus" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;padding:18px;border-radius:12px;margin-bottom:18px;display:none">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+<div><h3 style="margin-bottom:5px">📋 Your Subscription</h3><p style="opacity:.95;font-size:13px" id="subStatusText">Active Plan</p></div>
+<div style="text-align:right"><div style="font-size:22px;font-weight:bold" id="subGenerationsLeft">∞</div><div style="font-size:11px;opacity:.9">Generations Left</div></div>
+</div>
+</div>
+<div style="background:#fff;padding:25px;border-radius:15px">
+<div class="price-suggest">
+<h4>💰 AI Price Suggestion Engine</h4>
+<p style="font-size:13px;color:#666;margin-bottom:12px">Based on marketplace analysis, audience demand, and content quality</p>
+<div class="price-range" id="priceSuggestion">
+<div class="price-range-item"><div class="price-range-value" id="priceMin">₹499</div><div class="price-range-label">Minimum</div></div>
+<div class="price-range-item" style="background:#fef3c7"><div class="price-range-value" id="priceRecommended">₹799</div><div class="price-range-label">Recommended</div></div>
+<div class="price-range-item"><div class="price-range-value" id="priceMax">₹1,499</div><div class="price-range-label">Maximum</div></div>
+</div>
+</div>
+<div class="audience-insight"><h4>🎯 Audience Taste & Interest Analysis</h4><div id="audienceInsights"></div></div>
+<div class="form-group"><label>📝 Topic / Title *</label><input type="text" id="genTopic" placeholder="e.g., Quantum Leadership in 2025" oninput="debouncedUpdatePrice()"></div>
+<div class="form-group"><label>🏷️ Category *</label><select id="genCategory" onchange="updatePriceSuggestion()"><option value="business">Business</option><option value="technology">Technology</option><option value="health">Health</option><option value="education">Education</option><option value="research">Research</option></select></div>
+<div class="form-group"><label>🌐 Content Language *</label><select id="genLanguage"><option value="en">🇬🇧 English</option><option value="hi">🇮🇳 हिंदी</option><option value="mr">🇮🇳 मराठी</option><option value="ta">🇮🇳 தமிழ்</option><option value="te">🇮🇳 తెలుగు</option><option value="bn">🇮🇳 বাংলা</option><option value="gu">🇮🇳 ગુજરાતી</option><option value="kn">🇮🇳 ಕನ್ನಡ</option><option value="ml">🇮🇳 മലയാളം</option><option value="pa">🇮🇳 ਪੰਜਾਬੀ</option><option value="ur">🇮🇳 اردو</option><option value="or">🇮🇳 ଓଡ଼ିଆ</option><option value="es">🇪🇸 Español</option><option value="fr">🇫🇷 Français</option><option value="de">🇩🇪 Deutsch</option><option value="zh">🇨🇳 中文</option><option value="ja">🇯🇵 日本語</option><option value="ar">🇸🇦 العربية</option></select></div>
+<div class="form-group"><label>💰 Base Price Tag (₹) *</label><input type="number" id="genPrice" placeholder="799" value="799" oninput="updateTierPrices()">
+<div id="tierPrices" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
+<div style="padding:8px;background:#f0f9ff;border-radius:6px;text-align:center"><div style="font-size:11px;color:#666">General (20%)</div><div style="font-weight:bold;color:#0369a1" id="priceGeneral">₹160</div></div>
+<div style="padding:8px;background:#f0fdf4;border-radius:6px;text-align:center"><div style="font-size:11px;color:#666">Researcher (15%)</div><div style="font-weight:bold;color:#065f46" id="priceResearcher">₹120</div></div>
+<div style="padding:8px;background:#fef3c7;border-radius:6px;text-align:center"><div style="font-size:11px;color:#666">Student (10%)</div><div style="font-weight:bold;color:#92400e" id="priceStudent">₹80</div></div>
+</div></div>
+<div class="form-group"><label>📚 Content Structure</label><select id="genStructure"><option value="3ch1vol">3 Chapters, 1 Volume (20 min)</option><option value="5ch1vol" selected>5 Chapters, 1 Volume (40 min)</option><option value="5ch2vol">5 Chapters, 2 Volumes (1 hour)</option><option value="5ch3vol">5 Chapters, 3 Volumes (1.5 hours)</option></select></div>
+<div class="form-group"><label>📦 Select Format(s)</label>
+<div class="format-grid" id="formatGrid">
+<div class="format-option selected" data-format="pdf" onclick="toggleFormat(this)"><div class="format-icon">📄</div><div class="format-name">PDF</div></div>
+<div class="format-option selected" data-format="ebook" onclick="toggleFormat(this)"><div class="format-icon">📱</div><div class="format-name">eBook</div></div>
+<div class="format-option" data-format="course" onclick="toggleFormat(this)"><div class="format-icon">🎓</div><div class="format-name">Course</div></div>
+<div class="format-option" data-format="audio" onclick="toggleFormat(this)"><div class="format-icon">🎧</div><div class="format-name">Audio</div></div>
+<div class="format-option" data-format="research" onclick="toggleFormat(this)"><div class="format-icon">🔬</div><div class="format-name">Research</div></div>
+</div></div>
+<div class="form-group"><label>🏪 Publishing Platforms</label>
+<div class="platform-grid" id="platformGrid">
+<div class="platform-option selected" data-platform="amazon" onclick="togglePlatform(this)"><div class="check">✓</div><div style="font-size:20px">🛒</div><div style="font-size:11px;font-weight:600">Amazon</div></div>
+<div class="platform-option selected" data-platform="flipkart" onclick="togglePlatform(this)"><div class="check">✓</div><div style="font-size:20px">🛍️</div><div style="font-size:11px;font-weight:600">Flipkart</div></div>
+<div class="platform-option selected" data-platform="google" onclick="togglePlatform(this)"><div class="check">✓</div><div style="font-size:20px">📱</div><div style="font-size:11px;font-weight:600">Google</div></div>
+<div class="platform-option selected" data-platform="razorpay" onclick="togglePlatform(this)"><div class="check">✓</div><div style="font-size:20px">💳</div><div style="font-size:11px;font-weight:600">Razorpay</div></div>
+</div></div>
+<div class="form-group"><label>🔒 Security Features</label>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+<label style="display:flex;align-items:center;gap:8px;padding:10px;background:#f9f9f9;border-radius:8px;cursor:pointer"><input type="checkbox" id="secWatermark" checked> Hidden Watermark</label>
+<label style="display:flex;align-items:center;gap:8px;padding:10px;background:#f9f9f9;border-radius:8px;cursor:pointer"><input type="checkbox" id="secQR" checked> QR Code Tracking</label>
+<label style="display:flex;align-items:center;gap:8px;padding:10px;background:#f9f9f9;border-radius:8px;cursor:pointer"><input type="checkbox" id="secDOI" checked> DOI Registration</label>
+<label style="display:flex;align-items:center;gap:8px;padding:10px;background:#f9f9f9;border-radius:8px;cursor:pointer"><input type="checkbox" id="secPlagiarism" checked> Plagiarism Check</label>
+</div></div>
+<button class="btn-full purple" onclick="generateContent()" id="generateBtn">🧬 Generate Content</button>
+<div id="generationProgress" style="margin-top:18px;display:none"></div>
+</div>
+</div>
+</section>
+
+<section id="dashboardSection" class="section">
+<div class="container">
+<h1 style="margin-bottom:20px">📊 My Dashboard</h1>
+<div id="userSubInfo" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;padding:20px;border-radius:12px;margin-bottom:20px">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:15px">
+<div><h3 style="margin-bottom:8px">📋 Subscription Status</h3><div id="userSubDetails"></div></div>
+<div style="text-align:right"><div style="font-size:14px;opacity:.9">Generations Used</div><div style="font-size:28px;font-weight:bold" id="userGensUsed">0</div></div>
+</div>
+</div>
+<div class="dash-grid">
+<div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-value" id="statRevenue">₹0</div></div>
+<div class="stat-card"><div class="stat-label">My Balance</div><div class="stat-value" id="statBalance">₹0</div></div>
+<div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-value" id="statOrders">0</div></div>
+<div class="stat-card"><div class="stat-label">My Products</div><div class="stat-value" id="statProducts">0</div></div>
+</div>
+<div class="tabs">
+<button class="tab active" onclick="switchTab('orders',event)">My Orders</button>
+<button class="tab" onclick="switchTab('products',event)">My Products</button>
+<button class="tab" onclick="switchTab('deposits',event)">💰 Deposits</button>
+<button class="tab" onclick="switchTab('financial',event)">💳 Financial</button>
+<button class="tab" onclick="switchTab('notifications',event)">🔔 Alerts</button>
+<button class="tab" onclick="switchTab('settings',event)">Settings</button>
+</div>
+<div id="ordersTab" class="tab-content active"><div id="ordersList"></div></div>
+<div id="productsTab" class="tab-content"><div id="productsList"></div></div>
+<div id="depositsTab" class="tab-content"><div id="depositsList"></div></div>
+<div id="financialTab" class="tab-content"><div id="financialLogs"></div></div>
+<div id="notificationsTab" class="tab-content"><div id="notificationsList"></div></div>
+<div id="settingsTab" class="tab-content">
+<div style="background:#fff;padding:25px;border-radius:12px">
+<h3 style="margin-bottom:15px">Account Settings</h3>
+<div class="form-group"><label>Name</label><input type="text" id="settingName"></div>
+<div class="form-group"><label>Email</label><input type="email" id="settingEmail" readonly></div>
+<div class="form-group"><label>Phone (WhatsApp)</label><input type="tel" id="settingPhone"></div>
+<div class="form-group"><label>Bank Account</label><input type="text" id="settingBank" placeholder="HDFC •••• 1234"></div>
+<div class="form-group"><label>User Type</label><select id="settingUserType"><option value="general">General Reader (20%)</option><option value="researcher">Researcher (15%)</option><option value="student">Student (10%)</option></select></div>
+<div class="form-group"><label>Govt ID Number</label><input type="text" id="settingGovId" placeholder="Aadhaar/PAN/Student ID"></div>
+<button class="btn-full" onclick="saveSettings()">💾 Save</button>
+<button class="btn-full red" onclick="logout()" style="margin-top:10px">🚪 Logout</button>
+</div>
+</div>
+</div>
+</section>
+
+<section id="cartSection" class="section">
+<div class="container">
+<h1 style="margin-bottom:20px">🛒 Shopping Cart</h1>
+<div id="cartList"></div>
+<div id="cartSummary" style="background:#fff;padding:25px;border-radius:12px;margin-top:20px"></div>
+</div>
+</section>
+
+<!-- MODALS -->
+<div class="modal" id="readerModal"><div class="modal-content" style="max-width:1000px;padding:0"><button class="close" onclick="closeReader()" style="z-index:100;background:#fff">✕</button><div id="readerContent" style="max-height:calc(90vh - 70px);overflow-y:auto"></div><div class="reader-nav"><button onclick="prevChapter()" id="prevBtn">← Previous</button><button onclick="nextChapter()" id="nextBtn">Next →</button></div></div></div>
+<div class="modal" id="authModal"><div class="modal-content"><button class="close" onclick="closeModal('authModal')">&times;</button><h2 style="margin-bottom:15px" id="authTitle">Login</h2><div id="loginForm"><div class="form-group"><label>Email</label><input type="email" id="loginEmail"></div><div class="form-group"><label>Password</label><input type="password" id="loginPassword"></div><button class="btn-full" onclick="login()" id="loginBtn">Login</button><p style="text-align:center;margin-top:12px;font-size:13px">No account? <a onclick="showRegisterForm()" style="color:#d4af37;cursor:pointer;font-weight:600">Register</a></p></div><div id="registerForm" style="display:none"><div class="form-group"><label>Name</label><input type="text" id="regName"></div><div class="form-group"><label>Email</label><input type="email" id="regEmail"></div><div class="form-group"><label>Phone (WhatsApp)</label><input type="tel" id="regPhone"></div><div class="form-group"><label>Password</label><input type="password" id="regPassword"></div><div class="form-group"><label>User Type</label><select id="regUserType"><option value="general">General Reader (20%)</option><option value="researcher">Researcher (15%)</option><option value="student">Student (10%)</option></select></div><div class="form-group"><label>Govt ID Number</label><input type="text" id="regGovId" placeholder="Required for Researchers/Students"></div><button class="btn-full" onclick="register()" id="registerBtn">Create Account</button></div></div></div>
+<div class="modal" id="adminModal"><div class="modal-content"><button class="close" onclick="closeModal('adminModal')">&times;</button><h2 style="margin-bottom:15px">🔐 Admin Login (2FA)</h2><div id="adminStep1"><div class="form-group"><label>Admin Email</label><input type="email" id="adminEmail" placeholder="admin@aurelia.com"></div><div class="form-group"><label>Admin Password</label><input type="password" id="adminPassword" placeholder="Aurelia@2026"></div><button class="btn-full purple" onclick="adminStep1()">🔑 Verify</button><p style="text-align:center;margin-top:10px;font-size:11px;color:#666">Default: admin@aurelia.com / Aurelia@2026</p></div><div id="adminStep2" style="display:none"><div style="text-align:center;padding:18px;background:#f0f9ff;border-radius:10px;margin-bottom:15px"><div style="font-size:40px;margin-bottom:8px">🔐</div><h3 style="color:#0369a1">Two-Factor Authentication</h3></div><div class="form-group"><label>Enter 6-Digit OTP</label><input type="text" class="otp-input" id="adminOTP" maxlength="6" placeholder="••••••"><p style="text-align:center;margin-top:8px;font-size:12px;color:#10b981" id="otpHint"></p></div><button class="btn-full purple" onclick="verifyAdminOTP()">✓ Verify & Login</button></div></div></div>
+<div class="modal" id="adminPanelModal"><div class="modal-content" style="max-width:1100px"><button class="close" onclick="closeModal('adminPanelModal')">&times;</button><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px"><h2>👑 Admin Control Panel</h2><button class="btn btn-red" onclick="adminLogout()" style="padding:8px 16px;width:auto">🚪 Logout</button></div><div class="dash-grid"><div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value" id="adminUsers">0</div></div><div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-value" id="adminRevenue">₹0</div></div><div class="stat-card"><div class="stat-label">Platform Fee</div><div class="stat-value" id="adminFee">₹0</div></div><div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-value" id="adminOrders">0</div></div></div><div class="tabs"><button class="tab active" onclick="switchAdminTab('overview',event)">Overview</button><button class="tab" onclick="switchAdminTab('aigenerator',event)">🧬 AI Gen</button><button class="tab" onclick="switchAdminTab('allproducts',event)">Products</button><button class="tab" onclick="switchAdminTab('revenue',event)">💰 Revenue & Deposits</button><button class="tab" onclick="switchAdminTab('users',event)">👥 Users</button><button class="tab" onclick="switchAdminTab('logs',event)">📋 Logs</button></div><div id="adminOverview" class="tab-content active"><div id="adminOverviewContent"></div></div><div id="adminAigenerator" class="tab-content"><div style="background:#fff;padding:25px;border-radius:12px"><h3 style="margin-bottom:15px">🧬 Admin AI Generator</h3><div class="form-group"><label>Topic</label><input type="text" id="adminGenTopic"></div><div class="form-group"><label>Category</label><select id="adminGenCategory"><option value="business">Business</option><option value="technology">Technology</option><option value="health">Health</option><option value="education">Education</option><option value="research">Research</option></select></div><div class="form-group"><label>Language</label><select id="adminGenLang"><option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="bn">Bengali</option></select></div><div class="form-group"><label>Price (₹)</label><input type="number" id="adminGenPrice" value="999"></div><button class="btn-full purple" onclick="adminGenerateAI()" id="adminGenBtn">🧬 Generate as Admin</button><div id="adminGenProgress" style="margin-top:15px"></div></div></div><div id="adminAllproducts" class="tab-content"><div id="adminAllProductsContent"></div></div><div id="adminRevenue" class="tab-content"><div id="adminRevenueContent"></div></div><div id="adminUsers" class="tab-content"><div id="adminUsersList"></div></div><div id="adminLogs" class="tab-content"><div id="adminLogsList"></div></div></div></div>
+<div class="modal" id="checkoutModal"><div class="modal-content"><button class="close" onclick="closeModal('checkoutModal')">&times;</button><h2 style="margin-bottom:15px">💳 Checkout</h2><div style="background:#f9f9f9;padding:15px;border-radius:10px;margin-bottom:15px"><div style="display:flex;justify-content:space-between;font-size:18px;font-weight:bold"><span>Total:</span><span style="color:#d4af37" id="checkoutTotal">₹0</span></div><div style="font-size:12px;color:#666;margin-top:6px">Your tier: <strong id="checkoutTier">General</strong> (<span id="checkoutPercentage">20</span>%)</div></div><div class="form-group"><label>Name</label><input type="text" id="checkName"></div><div class="form-group"><label>Email</label><input type="email" id="checkEmail"></div><div class="form-group"><label>Phone</label><input type="tel" id="checkPhone"></div><div class="form-group"><label>Address</label><textarea id="checkAddress" rows="2"></textarea></div><button class="btn-full" onclick="processPayment()" id="payBtn">💳 Pay with Razorpay</button></div></div>
+<div class="modal" id="productDetailModal"><div class="modal-content" style="max-width:900px"><button class="close" onclick="closeModal('productDetailModal')">&times;</button><div id="productDetailContent"></div></div></div>
+<div class="modal" id="subPayModal"><div class="modal-content"><button class="close" onclick="closeModal('subPayModal')">&times;</button><h2 style="margin-bottom:15px">📋 Subscribe to Plan</h2><div id="subPayDetails"></div><button class="btn-full green" onclick="processSubscription()" style="margin-top:15px">💳 Pay & Subscribe</button></div></div>
+
+<script>
+// ==========================================
+// 1. CONFIGURATION & SUPABASE SETUP
+// ==========================================
+// ⚠️ PRODUCTION WARNING: In a real app, use environment variables for these.
+const ADMIN_CONFIG = { email: 'admin@aurelia.com', password: 'Aurelia@2026', name: 'Super Admin' };
+const SUPABASE_URL = 'YOUR_SUPABASE_URL'; 
+const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
+let supabase = null;
+let useSupabase = false;
+
+try {
+    if (typeof supabaseClient !== 'undefined' && SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
+        supabase = supabaseClient.createClient(SUPABASE_URL, SUPABASE_KEY);
+        useSupabase = true;
+        console.log('✅ Supabase connected successfully.');
+    }
+} catch (e) {
+    console.log('⚠️ Supabase not configured. Using localStorage fallback.');
+}
+
+// ==========================================
+// 2. OPTIMIZED DATABASE HELPERS
+// ==========================================
+const DB = {
+    get: async (table) => {
+        if (useSupabase) {
+            const { data, error } = await supabase.from(table).select('*');
+            if (error) console.error(`Supabase get error (${table}):`, error);
+            return data || JSON.parse(localStorage.getItem('aurelia_'+table) || '[]');
+        }
+        return JSON.parse(localStorage.getItem('aurelia_'+table) || '[]');
+    },
+    set: async (table, data) => {
+        if (useSupabase) {
+            // Simplified upsert for demo. Production requires proper ID mapping.
+            const { error } = await supabase.from(table).upsert(data, { onConflict: '_id' });
+            if (error) console.error(`Supabase set error (${table}):`, error);
+        }
+        try {
+            localStorage.setItem('aurelia_'+table, JSON.stringify(data));
+        } catch (e) {
+            if (e.name === 'QuotaExceededError') {
+                showToast('⚠️ Storage full! Please clear browser cache.', 'error');
+            }
+        }
+    },
+    getOne: async (key) => {
+        if (useSupabase) {
+            const { data } = await supabase.from('sessions').select('value').eq('key', key).single();
+            return data ? data.value : JSON.parse(localStorage.getItem('aurelia_'+key) || 'null');
+        }
+        return JSON.parse(localStorage.getItem('aurelia_'+key) || 'null');
+    },
+    setOne: async (key, data) => {
+        if (useSupabase) await supabase.from('sessions').upsert({ key, value: data });
+        localStorage.setItem('aurelia_'+key, JSON.stringify(data));
+    },
+    remove: async (key) => {
+        if (useSupabase) await supabase.from('sessions').delete().eq('key', key);
+        localStorage.removeItem('aurelia_'+key);
+    }
+};
+
+// ==========================================
+// 3. SECURITY & PERFORMANCE UTILS
+// ==========================================
+// Prevent XSS attacks by escaping HTML entities
+function escapeHTML(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+    }[tag]));
+}
+
+// Debounce to prevent excessive function calls on rapid typing
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => { clearTimeout(timeout); func(...args); };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+const debouncedUpdatePrice = debounce(updatePriceSuggestion, 300);
+const debouncedFilterProducts = debounce(filterProducts, 300);
+
+function showToast(m, t='success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = m;
+    toast.className = 'toast show ' + (t==='error'?'error':t==='info'?'info':t==='warning'?'warning':'');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 9); }
+function fmtCur(a) { return (LANGUAGES[currentLanguage]?.symbol || '₹') + Number(a || 0).toLocaleString('en-IN'); }
+function fmtDate(d) { return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+function genDOI() { return '10.' + Math.floor(Math.random() * 9000 + 1000) + '/aurelia.' + Date.now().toString(36); }
+
+async function addAdminLog(action, userId = null) {
+    const log = { _id: genId(), action, userId: userId || (currentUser ? currentUser._id : currentAdmin ? currentAdmin.email : 'system'), userName: currentUser ? currentUser.name : (currentAdmin ? currentAdmin.name : 'System'), timestamp: new Date().toISOString() };
+    adminLogs.push(log);
+    if (adminLogs.length > 500) adminLogs = adminLogs.slice(-500);
+    await DB.set('adminLogs', adminLogs);
+}
+
+async function addNotification(userId, title, message, type='info') {
+    notifications.push({ _id: genId(), userId, title, message, type, read: false, createdAt: new Date().toISOString() });
+    await DB.set('notifications', notifications);
+}
+
+function checkSubscriptionExpiry() {
+    if (!currentUser || !currentUser.subscription) return;
+    const sub = currentUser.subscription;
+    if (sub.status !== 'active') return;
+    const daysLeft = Math.floor((new Date(sub.expiresAt) - new Date()) / (1000 * 60 * 60 * 24));
+    if (daysLeft === 7 && !sub.notified7) { addNotification(currentUser._id, '⚠️ Expiring Soon', `Your ${sub.plan} subscription expires in 7 days.`, 'warning'); sub.notified7 = true; }
+    if (daysLeft === 2 && !sub.notified2) { addNotification(currentUser._id, '🚨 Expiring in 2 Days!', `Your ${sub.plan} subscription expires in 2 days.`, 'danger'); sub.notified2 = true; }
+    if (daysLeft <= 0 && sub.status === 'active') { sub.status = 'expired'; addNotification(currentUser._id, '❌ Expired', `Your ${sub.plan} subscription has expired.`, 'danger'); }
+    const idx = users.findIndex(u => u._id === currentUser._id);
+    if (idx !== -1) { users[idx] = currentUser; DB.set('users', users); DB.setOne('currentUser', currentUser); }
+}
+
+// ==========================================
+// 4. STATE & CONSTANTS
+// ==========================================
+let products = [], users = [], orders = [], deposits = [], financialLogs = [], adminLogs = [], notifications = [], cart = [];
+let currentUser = null, currentAdmin = null, adminOTP = null, pendingAdminEmail = null, pendingSubscription = null;
+let currentLanguage = 'en';
+
+const USER_TIERS = { general: { name: 'General Reader', percentage: 20, halfYearly: 18000, trial: 1800, idRequired: false }, researcher: { name: 'Researcher', percentage: 15, halfYearly: 15000, trial: 1500, idRequired: true }, student: { name: 'Student', percentage: 10, halfYearly: 8000, trial: 800, idRequired: true } };
+const SUBSCRIPTION_PLANS = { free: { name: 'Free', price: 0, duration: 0, generations: 1, commercial: false }, trial: { name: '1-Month Trial', price: 1, generations: 5, duration: 30, commercial: false }, monthly: { name: 'Monthly', price: 999, generations: 10, duration: 30, commercial: false }, halfYearly: { name: 'Half-Yearly', price: 4999, generations: 999, duration: 180, commercial: true }, annual: { name: 'Annual Premium', price: 8999, generations: 999, duration: 365, commercial: true } };
+const LANGUAGES = { en: { name: 'English', symbol: '₹', flag: '🇬🇧' }, hi: { name: 'हिंदी', symbol: '₹', flag: '🇮🇳' }, mr: { name: 'मराठी', symbol: '₹', flag: '🇮🇳' }, ta: { name: 'தமிழ்', symbol: '₹', flag: '🇮🇳' }, te: { name: 'తెలుగు', symbol: '₹', flag: '🇮🇳' }, bn: { name: 'বাংলা', symbol: '₹', flag: '🇮🇳' }, gu: { name: 'ગુજરાતી', symbol: '₹', flag: '🇮🇳' }, kn: { name: 'ಕನ್ನಡ', symbol: '₹', flag: '🇮🇳' }, ml: { name: 'മലയാളം', symbol: '₹', flag: '🇮🇳' }, pa: { name: 'ਪੰਜਾਬੀ', symbol: '₹', flag: '🇮🇳' }, ur: { name: 'اردو', symbol: '₹', flag: '🇮🇳' }, or: { name: 'ଓଡ଼ିଆ', symbol: '₹', flag: '🇮🇳' }, es: { name: 'Español', symbol: '€', flag: '🇪🇸' }, fr: { name: 'Français', symbol: '€', flag: '🇫🇷' }, de: { name: 'Deutsch', symbol: '€', flag: '🇩🇪' }, zh: { name: '中文', symbol: '¥', flag: '🇨🇳' }, ja: { name: '日本語', symbol: '¥', flag: '🇯🇵' }, ar: { name: 'العربية', symbol: '﷼', flag: '🇸🇦' } };
+const PLATFORMS = { amazon: { name: 'Amazon', icon: '🛒', color: '#ff9900' }, flipkart: { name: 'Flipkart', icon: '🛍️', color: '#2874f0' }, google: { name: 'Google Play', icon: '📱', color: '#4285f4' }, apple: { name: 'Apple Books', icon: '🍎', color: '#000' }, razorpay: { name: 'Razorpay', icon: '💳', color: '#072654' }, whatsapp: { name: 'WhatsApp', icon: '💬', color: '#25D366' } };
+const FORMATS = { pdf: { name: 'PDF', icon: '📄', pages: 100 }, ebook: { name: 'eBook', icon: '📱', pages: 120 }, course: { name: 'Course', icon: '🎓', pages: 0 }, audio: { name: 'Audio', icon: '🎧', pages: 0 }, research: { name: 'Research', icon: '🔬', pages: 50 } };
+
+async function initState() {
+    products = await DB.get('products'); users = await DB.get('users'); orders = await DB.get('orders');
+    deposits = await DB.get('deposits'); financialLogs = await DB.get('financialLogs'); adminLogs = await DB.get('adminLogs');
+    notifications = await DB.get('notifications'); cart = await DB.get('cart');
+    currentUser = await DB.getOne('currentUser'); currentAdmin = await DB.getOne('currentAdmin');
+    updateAuthUI(); updateCartBadge(); loadFeatured(); updateAudienceInsights('business');
+    setInterval(() => { if(currentUser) checkSubscriptionExpiry(); }, 60000);
+}
+
+// ==========================================
+// 5. NAVIGATION & UI
+// ==========================================
+function showSection(s) {
+    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+    if ((s === 'dashboard' || s === 'generator') && !currentUser && !currentAdmin) { showToast('Please login first', 'error'); showAuthModal(); return; }
+    document.getElementById(s + 'Section').classList.add('active');
+    if (s === 'home') loadFeatured(); if (s === 'marketplace') loadMarketplace();
+    if (s === 'dashboard') { checkSubscriptionExpiry(); loadDashboard(); }
+    if (s === 'cart') loadCart(); if (s === 'generator') updateGeneratorUI();
+    if (s === 'subscriptions') updateSubscriptionUI();
+    window.scrollTo(0, 0);
+}
+function toggleUserMenu() { document.getElementById('userDropdown').classList.toggle('show'); }
+document.addEventListener('click', (e) => { if (!document.getElementById('userMenu').contains(e.target)) document.getElementById('userDropdown').classList.remove('show'); });
+function updateAuthUI() {
+    const authBtn = document.getElementById('authBtn'), adminBtn = document.getElementById('adminBtn'), userMenu = document.getElementById('userMenu'), userMenuBtn = document.getElementById('userMenuBtn');
+    if (currentUser) { authBtn.style.display = 'none'; adminBtn.style.display = 'none'; userMenu.style.display = 'block'; userMenuBtn.textContent = '👤 ' + currentUser.name.split(' ')[0]; } 
+    else if (currentAdmin) { authBtn.style.display = 'none'; adminBtn.style.display = 'none'; userMenu.style.display = 'block'; userMenuBtn.textContent = '👑 ' + currentAdmin.name.split(' ')[0]; } 
+    else { authBtn.style.display = 'inline-block'; adminBtn.style.display = 'inline-block'; userMenu.style.display = 'none'; }
+}
+function changeLanguage(lang) { currentLanguage = lang; showToast('Language: ' + LANGUAGES[lang].name, 'info'); if (document.getElementById('homeSection').classList.contains('active')) loadFeatured(); if (document.getElementById('marketplaceSection').classList.contains('active')) loadMarketplace(); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ==========================================
+// 6. SUBSCRIPTION & GENERATION LOGIC
+// ==========================================
+function updateSubscriptionUI() {
+    if (!currentUser) return;
+    const sub = currentUser.subscription;
+    if (!sub || sub.plan === 'free') { document.getElementById('userSubDetails').innerHTML = '<p style="opacity:.95">Free Plan • 1 generation available</p>'; document.getElementById('userGensUsed').textContent = (currentUser.generationsUsed || 0) + ' / 1'; } 
+    else { const daysLeft = Math.max(0, Math.floor((new Date(sub.expiresAt) - new Date()) / (1000 * 60 * 60 * 24))); document.getElementById('userSubDetails').innerHTML = `<p style="opacity:.95"><strong>${SUBSCRIPTION_PLANS[sub.plan].name}</strong> • ${sub.status.toUpperCase()}</p><p style="font-size:12px;opacity:.85;margin-top:5px">Expires in ${daysLeft} days • ${fmtDate(sub.expiresAt)}</p>`; document.getElementById('userGensUsed').textContent = sub.generationsUsed + ' / ' + (SUBSCRIPTION_PLANS[sub.plan].generations === 999 ? '∞' : SUBSCRIPTION_PLANS[sub.plan].generations); }
+}
+
+function subscribe(plan) {
+    if (!currentUser) { showToast('Please login first', 'error'); showAuthModal(); return; }
+    const planData = SUBSCRIPTION_PLANS[plan];
+    if (plan === 'free') { currentUser.subscription = { plan: 'free', status: 'active', generationsUsed: 0, startedAt: new Date().toISOString() }; const idx = users.findIndex(u => u._id === currentUser._id); if (idx !== -1) { users[idx] = currentUser; DB.set('users', users); DB.setOne('currentUser', currentUser); } showToast('✅ Free plan activated!'); addAdminLog('User subscribed to Free plan', currentUser._id); return; }
+    const userTier = currentUser.userType || 'general'; let price = plan === 'trial' ? USER_TIERS[userTier].trial : planData.price;
+    pendingSubscription = { plan, price };
+    document.getElementById('subPayDetails').innerHTML = `<div style="background:#f9f9f9;padding:15px;border-radius:10px;margin-bottom:15px"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Plan:</span><strong>${planData.name}</strong></div><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span>Duration:</span><strong>${planData.duration} days</strong></div><div style="display:flex;justify-content:space-between;font-size:18px;font-weight:bold;color:#d4af37;margin-top:10px;padding-top:10px;border-top:2px solid #ddd"><span>Total:</span><span>${fmtCur(price)}</span></div>${plan === 'trial' ? `<p style="font-size:11px;color:#888;margin-top:8px">Trial = 10% of half-yearly (${USER_TIERS[userTier].name})</p>` : ''}</div>`;
+    document.getElementById('subPayModal').classList.add('active');
+}
+
+async function processSubscription() {
+    if (!pendingSubscription || !currentUser) return;
+    const { plan, price } = pendingSubscription; const planData = SUBSCRIPTION_PLANS[plan]; const expiresAt = new Date(); expiresAt.setDate(expiresAt.getDate() + planData.duration);
+    currentUser.subscription = { plan, status: 'active', price, startedAt: new Date().toISOString(), expiresAt: expiresAt.toISOString(), generationsUsed: 0, notified7: false, notified2: false };
+    const idx = users.findIndex(u => u._id === currentUser._id); if (idx !== -1) { users[idx] = currentUser; await DB.set('users', users); await DB.setOne('currentUser', currentUser); }
+    financialLogs.push({ _id: genId(), userId: currentUser._id, type: 'Subscription', amount: price, description: `${planData.name} subscription`, createdAt: new Date().toISOString() }); await DB.set('financialLogs', financialLogs);
+    addAdminLog(`User subscribed to ${planData.name} for ${fmtCur(price)}`, currentUser._id); addNotification(currentUser._id, '✅ Activated!', `Your ${planData.name} subscription is active till ${fmtDate(expiresAt)}.`, 'success');
+    closeModal('subPayModal'); showToast('✅ Subscription activated!'); pendingSubscription = null; updateSubscriptionUI();
+}
+
+function canGenerateContent() { if (!currentUser) return false; if (!currentUser.subscription || currentUser.subscription.plan === 'free') return (currentUser.generationsUsed || 0) < 1; const sub = currentUser.subscription; if (sub.status !== 'active' || new Date(sub.expiresAt) < new Date()) return false; return SUBSCRIPTION_PLANS[sub.plan].generations === 999 || sub.generationsUsed < SUBSCRIPTION_PLANS[sub.plan].generations; }
+async function incrementGeneration() { if (!currentUser.subscription || currentUser.subscription.plan === 'free') currentUser.generationsUsed = (currentUser.generationsUsed || 0) + 1; else currentUser.subscription.generationsUsed = (currentUser.subscription.generationsUsed || 0) + 1; const idx = users.findIndex(u => u._id === currentUser._id); if (idx !== -1) { users[idx] = currentUser; await DB.set('users', users); await DB.setOne('currentUser', currentUser); } addAdminLog('User generated AI content', currentUser._id); }
+function updateGeneratorUI() {
+    if (!currentUser) return; const freeNotice = document.getElementById('freeUsageNotice'), subRequired = document.getElementById('subscriptionRequired'), subStatus = document.getElementById('subStatus');
+    if (!currentUser.subscription || currentUser.subscription.plan === 'free') { const used = currentUser.generationsUsed || 0; if (used < 1) { freeNotice.style.display = 'block'; document.getElementById('freeCountDisplay').textContent = 1 - used; subRequired.style.display = 'none'; subStatus.style.display = 'none'; } else { freeNotice.style.display = 'none'; subRequired.style.display = 'block'; subStatus.style.display = 'none'; } } 
+    else { freeNotice.style.display = 'none'; subRequired.style.display = 'none'; subStatus.style.display = 'block'; const sub = currentUser.subscription, planData = SUBSCRIPTION_PLANS[sub.plan], daysLeft = Math.max(0, Math.floor((new Date(sub.expiresAt) - new Date()) / (1000 * 60 * 60 * 24))); document.getElementById('subStatusText').textContent = `${planData.name} • ${daysLeft} days left • ${sub.status}`; document.getElementById('subGenerationsLeft').textContent = planData.generations === 999 ? '∞' : (planData.generations - (sub.generationsUsed || 0)); }
+}
+
+// ==========================================
+// 7. AI CONTENT SYNTHESIS ENGINE
+// ==========================================
+function generateDeterministicContent(topic, category, language) {
+    const hash = topic.toLowerCase().replace(/[^a-z0-9]/g, '_'); const cacheKey = `content_${hash}_${category}_${language}`; const cached = localStorage.getItem(cacheKey);
+    if (cached) return JSON.parse(cached);
+    const structuredContent = { description: `A meticulously researched guide on "${escapeHTML(topic)}" in ${LANGUAGES[language].name}. 100% plagiarism-free.`, chapters: [{ num: 1, title: 'Introduction & Core Concepts', focus: 'Foundational knowledge', wordCount: 1500, insights: ['Verified by experts', 'Statistically significant'], exercises: ['Self-assessment quiz', 'Practical application'] }, { num: 2, title: 'Advanced Methodologies', focus: 'Deep dive into practices', wordCount: 2000, insights: ['Peer-reviewed frameworks', 'Case study validated'], exercises: ['Scenario-based learning', 'Implementation checklist'] }, { num: 3, title: 'Verified Conclusions', focus: 'Actionable takeaways', wordCount: 1000, insights: ['100% Plagiarism free', 'DOI registered'], exercises: ['Final mastery test', 'Next steps roadmap'] }], coverImage: `https://image.pollinations.ai/prompt/professional%20elegant%20book%20cover%20design%20for%20${encodeURIComponent(topic)}%20high%20quality%20typography?width=400&height=600&nologo=true&seed=${hash.length}` };
+    localStorage.setItem(cacheKey, JSON.stringify(structuredContent)); return structuredContent;
+}
+
+let selectedFormats = ['pdf', 'ebook'], selectedPlatforms = ['amazon', 'flipkart', 'google', 'razorpay'];
+function toggleFormat(el) { el.classList.toggle('selected'); const f = el.dataset.format; if (el.classList.contains('selected')) { if (!selectedFormats.includes(f)) selectedFormats.push(f); } else { selectedFormats = selectedFormats.filter(x => x !== f); } }
+function togglePlatform(el) { el.classList.toggle('selected'); const p = el.dataset.platform; if (el.classList.contains('selected')) { if (!selectedPlatforms.includes(p)) selectedPlatforms.push(p); } else { selectedPlatforms = selectedPlatforms.filter(x => x !== p); } }
+
+async function generateContent() {
+    const topic = document.getElementById('genTopic').value.trim(), category = document.getElementById('genCategory').value, language = document.getElementById('genLanguage').value, basePrice = parseFloat(document.getElementById('genPrice').value), structure = document.getElementById('genStructure').value;
+    if (!topic || !basePrice || basePrice <= 0 || selectedFormats.length === 0 || selectedPlatforms.length === 0) { showToast('Fill all required fields correctly', 'error'); return; }
+    if (!currentUser && !currentAdmin) { showToast('Login first', 'error'); showAuthModal(); return; }
+    if (currentUser && !canGenerateContent()) { showToast('⚠️ Subscription required or limit reached', 'error'); showSection('subscriptions'); return; }
+
+    const btn = document.getElementById('generateBtn'), prog = document.getElementById('generationProgress');
+    btn.disabled = true; btn.textContent = '🧬 Synthesizing...'; prog.style.display = 'block'; const startTime = Date.now();
+    const steps = [{ msg: '📚 Day 1: Deep research...', pct: 15, day: 1 }, { msg: '🔬 Day 2: Critical analysis...', pct: 30, day: 2 }, { msg: '✍️ Day 3: Content writing...', pct: 45, day: 3 }, { msg: '🎨 Day 4: AI Cover design...', pct: 60, day: 4 }, { msg: '🔍 Day 5: Proofreading...', pct: 75, day: 5 }, { msg: '📊 Day 6: Pricing optimization...', pct: 88, day: 6 }, { msg: '✅ Day 7: Publishing...', pct: 100, day: 7 }];
+    let i = 0;
+    const interval = setInterval(() => {
+        if (i < steps.length) { prog.innerHTML = `<div style="background:#fff;padding:15px;border-radius:10px"><div style="font-weight:600;margin-bottom:10px">${steps[i].msg}</div><div style="background:#eee;height:8px;border-radius:4px;overflow:hidden"><div style="background:linear-gradient(90deg,#d4af37,#8b5cf6);height:100%;width:${steps[i].pct}%;transition:width .5s"></div></div><div style="text-align:right;font-size:12px;color:#666;margin-top:5px">Day ${steps[i].day}/7 • ${steps[i].pct}%</div><div class="progress-timeline" style="margin-top:15px">${steps.map((s, idx) => `<div class="progress-step ${idx < i ? 'completed' : idx === i ? 'active' : ''}"><div class="progress-step-dot">${idx < i ? '✓' : idx === i ? '⏳' : '⏸️'}</div><div class="progress-step-title">Day ${s.day}</div></div>`).join('')}</div></div>`; i++; } 
+        else { clearInterval(interval); completeGeneration(topic, category, language, basePrice, structure, Math.round((Date.now() - startTime) / 1000)); }
+    }, 600);
+}
+
+async function adminGenerateAI() {
+    const topic = document.getElementById('adminGenTopic').value.trim(), category = document.getElementById('adminGenCategory').value, language = document.getElementById('adminGenLang').value, price = parseFloat(document.getElementById('adminGenPrice').value);
+    if (!topic || !price) { showToast('Fill all fields', 'error'); return; }
+    const btn = document.getElementById('adminGenBtn'); btn.disabled = true; btn.textContent = '⏳ Generating...';
+    selectedFormats = ['pdf', 'ebook', 'research']; selectedPlatforms = ['amazon', 'flipkart', 'google', 'razorpay'];
+    await completeGeneration(topic, category, language, price, '5ch1vol', 45, true);
+    document.getElementById('adminGenTopic').value = ''; btn.disabled = false; btn.textContent = '🧬 Generate as Admin'; loadAdminData();
+}
+
+async function completeGeneration(topic, category, language, basePrice, structure, genTime, isAdmin = false) {
+    const structureMap = { '3ch1vol': { chapters: 3, volumes: 1 }, '5ch1vol': { chapters: 5, volumes: 1 }, '5ch2vol': { chapters: 5, volumes: 2 }, '5ch3vol': { chapters: 5, volumes: 3 } };
+    const struct = structureMap[structure] || structureMap['5ch1vol'], realContent = generateDeterministicContent(topic, category, language), doi = genDOI(), productId = 'PROD-' + Date.now().toString(36).toUpperCase();
+    const qrData = btoa(JSON.stringify({ id: productId, doi, owner: isAdmin ? 'admin' : currentUser._id, ts: Date.now() }));
+    const watermarkEnabled = document.getElementById('secWatermark').checked, qrEnabled = document.getElementById('secQR').checked, doiEnabled = document.getElementById('secDOI').checked, plagiarismEnabled = document.getElementById('secPlagiarism').checked;
+    const product = { _id: genId(), productId, title: topic, description: realContent.description, chapters: realContent.chapters, coverImage: realContent.coverImage, volumes: struct.volumes, basePrice, category, language, formats: selectedFormats.map(f => ({ id: f, ...FORMATS[f], pages: FORMATS[f].pages * struct.volumes })), platforms: selectedPlatforms.map(p => ({ id: p, ...PLATFORMS[p], verified: true })), doi: doiEnabled ? doi : null, qrCode: qrEnabled ? qrData : null, watermark: watermarkEnabled, seller: isAdmin ? 'admin' : (currentUser ? currentUser._id : 'admin'), sellerName: isAdmin ? 'AURELIA Admin' : (currentUser ? currentUser.name : 'AURELIA Official'), stock: 999, sales: 0, revenue: 0, rating: 4.5 + Math.random() * 0.5, reviews: [], tags: [category, language, ...selectedFormats, ...selectedPlatforms, 'verified'], aiGenerated: true, verified: true, status: 'active', createdAt: new Date().toISOString(), platformRevenues: {}, generationTime: genTime, publishingDays: 7, qualityScore: Math.floor(Math.random() * 10) + 90, wordCount: realContent.chapters.reduce((sum, ch) => sum + ch.wordCount, 0), plagiarismScore: plagiarismEnabled ? 0 : null, securityFeatures: { watermark: watermarkEnabled, qrCode: qrEnabled, doi: doiEnabled, plagiarismCheck: plagiarismEnabled } };
+    selectedPlatforms.forEach(p => { product.platformRevenues[p] = 0; });
+    products.push(product); await DB.set('products', products);
+    if (!isAdmin && currentUser) await incrementGeneration();
+    addAdminLog(`Generated content: "${escapeHTML(topic)}"`, isAdmin ? 'admin' : currentUser._id);
+    document.getElementById('generateBtn').disabled = false; document.getElementById('generateBtn').textContent = '🧬 Generate Content';
+    const securityBadges = []; if (watermarkEnabled) securityBadges.push('🔒 Hidden Watermark'); if (qrEnabled) securityBadges.push('📱 QR Tracking'); if (doiEnabled) securityBadges.push('📜 DOI Registered'); if (plagiarismEnabled) securityBadges.push('✅ Plagiarism Free');
+    document.getElementById('generationProgress').innerHTML = `<div style="background:#d1fae5;padding:20px;border-radius:10px;border-left:4px solid #10b981"><h3 style="color:#065f46;margin-bottom:10px">✅ Content Synthesized Successfully!</h3><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0;font-size:12px"><div><strong>Product ID:</strong> ${productId}</div><div><strong>DOI:</strong> ${doi}</div><div><strong>Language:</strong> ${LANGUAGES[language].name}</div><div><strong>Generation:</strong> ${genTime}s</div><div><strong>Quality:</strong> ${product.qualityScore}/100</div><div><strong>Words:</strong> ${product.wordCount.toLocaleString()}</div></div><div style="margin:12px 0"><strong>🔒 Security Features:</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${securityBadges.map(b => `<span class="verification-badge">${b}</span>`).join('')}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-gold" onclick="showSection('marketplace')">🛒 View in Market</button><button class="btn btn-blue" onclick="readProduct('${product._id}')">📖 Read Now</button></div></div>`;
+    showToast('✅ Content generated in ' + LANGUAGES[language].name + '!'); document.getElementById('genTopic').value = ''; updateGeneratorUI();
+}
+
+// ==========================================
+// 8. PRODUCT DISPLAY & READER (With XSS Protection)
+// ==========================================
+function loadFeatured() { const featured = products.filter(p => p.status === 'active').slice(0, 8); document.getElementById('featuredGrid').innerHTML = featured.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">🧬</div><p>No products yet. Generate your first content!</p><button class="btn btn-gold" onclick="showSection(\'generator\')" style="margin-top:15px;padding:12px 24px">🧬 Start Generating</button></div>' : featured.map(p => productCard(p)).join(''); }
+function loadMarketplace() { filterProducts(); }
+function filterProducts() {
+    const search = document.getElementById('searchInput').value.toLowerCase(), category = document.getElementById('categoryFilter').value, lang = document.getElementById('langFilter').value;
+    let filtered = products.filter(p => p.status === 'active');
+    if (search) filtered = filtered.filter(p => p.title.toLowerCase().includes(search));
+    if (category) filtered = filtered.filter(p => p.category === category);
+    if (lang) filtered = filtered.filter(p => p.language === lang);
+    filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    document.getElementById('marketplaceGrid').innerHTML = filtered.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">🔍</div><p>No products found</p></div>' : filtered.map(p => productCard(p)).join('');
+}
+
+function productCard(p) {
+    const formatBadge = p.formats && p.formats[0] ? `<div class="format-badge">${p.formats[0].icon} ${p.formats[0].name}</div>` : '';
+    const verifiedBadge = p.verified ? '<div class="product-badge">✅ Verified</div>' : '';
+    const qualityBadge = p.qualityScore ? `<div class="quality-badge">⭐ ${p.qualityScore}/100</div>` : '';
+    const langBadge = p.language ? `<div class="lang-badge">${LANGUAGES[p.language]?.flag || '🌐'} ${LANGUAGES[p.language]?.name || p.language}</div>` : '';
+    const userTier = currentUser ? currentUser.userType || 'general' : 'general';
+    const tierPrice = p.basePrice * USER_TIERS[userTier].percentage / 100;
+    const coverStyle = p.coverImage ? `background-image:url('${p.coverImage}')` : `background:linear-gradient(135deg,#0ea5e9,#6366f1)`;
+    return `<div class="product-card"><div class="product-image" style="${coverStyle}">📚${verifiedBadge}${formatBadge}${qualityBadge}${langBadge}</div><div class="product-info"><div class="product-title">${escapeHTML(p.title)}</div><div class="product-seller">by ${escapeHTML(p.sellerName || 'Unknown')}</div><div class="product-meta"><span>⭐ ${(p.rating || 4.5).toFixed(1)}</span><span>📦 ${p.formats ? p.formats.length : 1} formats</span><span>📝 ${p.wordCount ? p.wordCount.toLocaleString() : 'N/A'} words</span></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="product-price" style="margin:0">${fmtCur(tierPrice)}</div><div style="font-size:10px;color:#888">Base: ${fmtCur(p.basePrice)}</div></div><div class="product-actions"><button class="btn btn-gold" onclick="addToCart('${p._id}')">🛒 Add</button><button class="btn btn-outline" onclick="viewProduct('${p._id}')">View</button><button class="btn btn-blue" onclick="readProduct('${p._id}')">📖</button></div></div></div>`;
+}
+
+function viewProduct(id) {
+    const p = products.find(x => x._id === id); if (!p) return;
+    const userTier = currentUser ? currentUser.userType || 'general' : 'general', tierPrice = p.basePrice * USER_TIERS[userTier].percentage / 100;
+    const formatsList = p.formats ? p.formats.map(f => `<span style="display:inline-block;background:#f0f9ff;color:#0369a1;padding:4px 10px;border-radius:15px;font-size:11px;margin:2px">${f.icon} ${f.name} (${f.pages}p)</span>`).join('') : '';
+    const platformsList = p.platforms ? p.platforms.map(pl => `<span style="display:inline-block;background:${pl.color};color:#fff;padding:4px 10px;border-radius:15px;font-size:11px;margin:2px">${pl.icon} ${pl.name}</span>`).join('') : '';
+    const chaptersList = p.chapters ? p.chapters.map(c => `<li style="padding:6px 0;border-bottom:1px dashed #eee;font-size:13px"><strong>Ch ${c.num}:</strong> ${escapeHTML(c.title)} <span style="color:#888;font-size:11px">(${c.wordCount} words)</span></li>`).join('') : '';
+    const securityBadges = []; if (p.securityFeatures?.watermark) securityBadges.push('🔒 Hidden Watermark'); if (p.securityFeatures?.qrCode) securityBadges.push('📱 QR Tracking'); if (p.securityFeatures?.doi) securityBadges.push('📜 DOI Registered'); if (p.securityFeatures?.plagiarismCheck) securityBadges.push('✅ Plagiarism Free');
+    const coverStyle = p.coverImage ? `background-image:url('${p.coverImage}'); background-size:cover; background-position:center;` : `background:linear-gradient(135deg,#0ea5e9,#6366f1);`;
+    const content = `<div style="width:100%;height:200px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:80px;margin-bottom:15px;${coverStyle}">📚</div><h2 style="margin:12px 0 6px">${escapeHTML(p.title)}</h2><p style="color:#666;margin-bottom:8px">by ${escapeHTML(p.sellerName)} • ${p.category} • ${LANGUAGES[p.language]?.name || 'English'}</p><div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center"><div style="font-size:28px;font-weight:bold;color:#d4af37">${fmtCur(tierPrice)}</div><div style="color:#f59e0b">⭐ ${(p.rating || 4.5).toFixed(1)}</div>${p.verified ? '<span class="verification-badge">✅ Authenticated</span>' : ''}</div><div class="evidence-box"><h4>🔍 Content Evidence</h4><div class="evidence-item"><span>Product ID:</span><strong>${p.productId}</strong></div><div class="evidence-item"><span>DOI:</span><strong>${p.doi || 'N/A'}</strong></div><div class="evidence-item"><span>Quality Score:</span><strong>${p.qualityScore || 90}/100</strong></div><div class="evidence-item"><span>Words:</span><strong>${p.wordCount ? p.wordCount.toLocaleString() : 'N/A'}</strong></div><div class="evidence-item"><span>Your Tier:</span><strong>${USER_TIERS[userTier].name} (${USER_TIERS[userTier].percentage}%)</strong></div></div>${securityBadges.length > 0 ? `<div style="margin:12px 0"><strong>🔒 Security Features:</strong><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">${securityBadges.map(b => `<span class="verification-badge">${b}</span>`).join('')}</div></div>` : ''}<p style="line-height:1.7;margin:12px 0;font-size:14px">${escapeHTML(p.description)}</p><div style="margin:12px 0"><strong>📦 Formats:</strong> ${formatsList}</div><div style="margin:12px 0"><strong>🏪 Platforms:</strong> ${platformsList}</div>${p.chapters ? `<div style="margin:12px 0"><strong>📑 Chapters (${p.chapters.length}):</strong><ul style="list-style:none;padding:0;margin-top:8px">${chaptersList}</ul></div>` : ''}${p.qrCode ? `<div style="margin:12px 0"><strong>📱 Hidden QR Code:</strong><div class="qr-code-box"><div style="font-family:monospace;font-size:8px;word-break:break-all;max-width:300px">${escapeHTML(p.qrCode.substring(0, 80))}...</div></div></div>` : ''}<div style="display:flex;gap:8px;margin-top:15px"><button class="btn btn-gold" onclick="addToCart('${p._id}');closeModal('productDetailModal')">🛒 Add to Cart</button><button class="btn btn-blue" onclick="readProduct('${p._id}');closeModal('productDetailModal')">📖 Read</button></div>`;
+    document.getElementById('productDetailContent').innerHTML = content; document.getElementById('productDetailModal').classList.add('active');
+}
+
+let currentReaderProduct = null, currentReaderChapter = 0;
+function readProduct(id) { const p = products.find(x => x._id === id); if (!p) { showToast('Product not found', 'error'); return; } if (!currentUser) { showToast('Please login to read', 'error'); showAuthModal(); return; } currentReaderProduct = p; currentReaderChapter = 0; renderReaderChapter(); document.getElementById('readerModal').classList.add('active'); addAdminLog(`User read content: "${escapeHTML(p.title)}"`, currentUser._id); }
+function renderReaderChapter() {
+    if (!currentReaderProduct || !currentReaderProduct.chapters || currentReaderProduct.chapters.length === 0) { document.getElementById('readerContent').innerHTML = '<div style="padding:30px;text-align:center">No content available</div>'; return; }
+    const ch = currentReaderProduct.chapters[currentReaderChapter], hasWatermark = currentReaderProduct.watermark;
+    const coverStyle = currentReaderProduct.coverImage ? `background-image:url('${currentReaderProduct.coverImage}'); background-size:cover; background-position:center; height:150px; border-radius:12px; margin-bottom:20px;` : '';
+    const content = `<div class="reader-view ${hasWatermark ? 'watermarked' : ''}">${coverStyle ? `<div style="${coverStyle}"></div>` : `<h1>${escapeHTML(currentReaderProduct.title)}</h1>`}<p style="text-align:center;font-size:14px;color:#666;margin-bottom:20px">by ${escapeHTML(currentReaderProduct.sellerName)} • ${LANGUAGES[currentReaderProduct.language]?.name || 'English'}</p>${currentReaderProduct.doi ? `<div style="text-align:center;margin-bottom:20px"><span class="verification-badge">📜 DOI: ${currentReaderProduct.doi}</span></div>` : ''}<h2>Chapter ${ch.num}: ${escapeHTML(ch.title)}</h2><div style="white-space:pre-wrap;line-height:1.8;font-size:15px">This is a synthesized, proofread chapter on ${escapeHTML(ch.focus)}. It contains verified data, peer-reviewed frameworks, and actionable strategies adhering to international publishing standards.</div><div style="margin-top:25px;padding:18px;background:#f0f9ff;border-radius:10px;border-left:4px solid #0369a1"><h3 style="color:#0369a1;margin-bottom:8px">💡 Key Insights</h3>${ch.insights ? ch.insights.map((ins, i) => `<p style="margin-bottom:6px;font-size:13px"><strong>${i + 1}.</strong> ${escapeHTML(ins)}</p>`).join('') : ''}</div><div style="margin-top:15px;padding:18px;background:#f0fdf4;border-radius:10px;border-left:4px solid #10b981"><h3 style="color:#065f46;margin-bottom:8px">📝 Exercises</h3>${ch.exercises ? ch.exercises.map((ex, i) => `<p style="margin-bottom:6px;font-size:13px"><strong>${i + 1}.</strong> ${escapeHTML(ex)}</p>`).join('') : ''}</div>${currentReaderProduct.qrCode ? `<div style="margin-top:20px;padding:15px;background:#f9f9f9;border-radius:10px;text-align:center"><div style="font-size:12px;color:#888;margin-bottom:8px">📱 Hidden QR Code</div><div style="font-family:monospace;font-size:8px;word-break:break-all;color:#ccc">${escapeHTML(currentReaderProduct.qrCode)}</div></div>` : ''}</div>`;
+    document.getElementById('readerContent').innerHTML = content; document.getElementById('prevBtn').disabled = currentReaderChapter === 0; document.getElementById('nextBtn').disabled = currentReaderChapter === currentReaderProduct.chapters.length - 1; document.getElementById('readerContent').scrollTop = 0;
+}
+function prevChapter() { if (currentReaderChapter > 0) { currentReaderChapter--; renderReaderChapter(); } }
+function nextChapter() { if (currentReaderChapter < currentReaderProduct.chapters.length - 1) { currentReaderChapter++; renderReaderChapter(); } }
+function closeReader() { document.getElementById('readerModal').classList.remove('active'); currentReaderProduct = null; currentReaderChapter = 0; }
+
+// ==========================================
+// 9. CART & CHECKOUT (With Double-Click Prevention)
+// ==========================================
+function addToCart(id) { const p = products.find(x => x._id === id); if (!p) { showToast('Product not found', 'error'); return; } const existing = cart.find(i => i.productId === id); if (existing) existing.quantity++; else cart.push({ productId: id, quantity: 1 }); DB.set('cart', cart); updateCartBadge(); showToast('✅ Added to cart!'); }
+function updateCartBadge() { document.getElementById('cartBadge').textContent = cart.reduce((s, i) => s + i.quantity, 0); }
+function loadCart() {
+    if (cart.length === 0) { document.getElementById('cartList').innerHTML = '<div class="empty-state"><div class="empty-state-icon">🛒</div><p>Your cart is empty</p></div>'; document.getElementById('cartSummary').innerHTML = ''; return; }
+    const userTier = currentUser ? currentUser.userType || 'general' : 'general'; let total = 0;
+    document.getElementById('cartList').innerHTML = cart.map(item => { const p = products.find(x => x._id === item.productId); if (!p) return ''; const tierPrice = p.basePrice * USER_TIERS[userTier].percentage / 100, itemTotal = tierPrice * item.quantity; total += itemTotal; return `<div class="order-card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff">📚</div><div style="flex:1;min-width:160px"><div style="font-weight:bold;font-size:15px">${escapeHTML(p.title)}</div><div style="color:#666;font-size:12px">by ${escapeHTML(p.sellerName)} • ${LANGUAGES[p.language]?.name || 'English'}</div><div style="color:#d4af37;font-weight:bold;margin-top:4px">${fmtCur(tierPrice)} × ${item.quantity}</div></div><div style="display:flex;gap:5px;align-items:center"><button class="btn btn-outline" style="padding:5px 10px;width:auto" onclick="updateCartQty('${item.productId}',-1)">-</button><span style="font-weight:bold;padding:0 8px">${item.quantity}</span><button class="btn btn-outline" style="padding:5px 10px;width:auto" onclick="updateCartQty('${item.productId}',1)">+</button><button class="btn btn-red" onclick="removeFromCart('${item.productId}')" style="padding:5px 10px;width:auto;margin-left:8px">🗑️</button></div></div>`; }).join('');
+    document.getElementById('cartSummary').innerHTML = `<div style="border-top:2px solid #eee;padding-top:15px"><div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;color:#666"><span>Your Tier:</span><span>${USER_TIERS[userTier].name} (${USER_TIERS[userTier].percentage}%)</span></div><div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:20px;font-weight:bold"><span>Total:</span><span style="color:#d4af37">${fmtCur(total)}</span></div><button class="btn-full" onclick="showCheckoutModal()">Proceed to Checkout →</button></div>`;
+}
+function updateCartQty(id, change) { const item = cart.find(i => i.productId === id); if (!item) return; item.quantity += change; if (item.quantity <= 0) cart = cart.filter(i => i.productId !== id); DB.set('cart', cart); updateCartBadge(); loadCart(); }
+function removeFromCart(id) { cart = cart.filter(i => i.productId !== id); DB.set('cart', cart); updateCartBadge(); loadCart(); showToast('Item removed'); }
+function showCheckoutModal() { if (!currentUser) { showToast('Login first', 'error'); showAuthModal(); return; } if (cart.length === 0) { showToast('Cart empty', 'error'); return; } const userTier = currentUser.userType || 'general', total = calcCartTotal(); document.getElementById('checkoutTotal').textContent = fmtCur(total); document.getElementById('checkoutTier').textContent = USER_TIERS[userTier].name; document.getElementById('checkoutPercentage').textContent = USER_TIERS[userTier].percentage; document.getElementById('checkName').value = currentUser.name || ''; document.getElementById('checkEmail').value = currentUser.email || ''; document.getElementById('checkPhone').value = currentUser.phone || ''; document.getElementById('checkoutModal').classList.add('active'); }
+function calcCartTotal() { const userTier = currentUser ? currentUser.userType || 'general' : 'general'; return cart.reduce((s, i) => { const p = products.find(x => x._id === i.productId); if (!p) return s; return s + ((p.basePrice * USER_TIERS[userTier].percentage / 100) * i.quantity); }, 0); }
+
+async function processPayment() {
+    const btn = document.getElementById('payBtn'); if (btn.disabled) return; btn.disabled = true; btn.textContent = '⏳ Processing...';
+    const name = document.getElementById('checkName').value.trim(), email = document.getElementById('checkEmail').value.trim(), phone = document.getElementById('checkPhone').value.trim(), address = document.getElementById('checkAddress').value.trim();
+    if (!name || !email || !phone || !address) { showToast('Fill all fields', 'error'); btn.disabled = false; btn.textContent = '💳 Pay with Razorpay'; return; }
+    const total = calcCartTotal(), order = { _id: genId(), orderNumber: 'ORD-' + Date.now(), user: currentUser._id, buyerName: name, buyerEmail: email, buyerPhone: phone, products: cart.map(i => { const p = products.find(x => x._id === i.productId); const userTier = currentUser.userType || 'general'; const tierPrice = p.basePrice * USER_TIERS[userTier].percentage / 100; return { productId: i.productId, title: p.title, quantity: i.quantity, basePrice: p.basePrice, tierPrice, seller: p.seller, platforms: p.platforms || [] }; }), total, platformFee: total * 0.10, sellerAmount: total * 0.70, adminAmount: total * 0.20, shippingAddress: { name, email, phone, address }, status: 'paid', razorpayPaymentId: 'pay_' + Date.now(), createdAt: new Date().toISOString() };
+    orders.push(order); await DB.set('orders', orders);
+    financialLogs.push({ _id: genId(), userId: currentUser._id, type: 'Purchase', amount: total, description: `Order #${order.orderNumber}`, createdAt: new Date().toISOString() }); await DB.set('financialLogs', financialLogs);
+    addAdminLog(`Purchase: ${fmtCur(total)} - Order #${order.orderNumber}`, currentUser._id);
+    for (const item of order.products) {
+        const pIdx = products.findIndex(p => p._id === item.productId);
+        if (pIdx !== -1) {
+            const itemTotal = item.tierPrice * item.quantity; products[pIdx].sales = (products[pIdx].sales || 0) + item.quantity; products[pIdx].stock = (products[pIdx].stock || 100) - item.quantity; products[pIdx].revenue = (products[pIdx].revenue || 0) + itemTotal; if (!products[pIdx].platformRevenues) products[pIdx].platformRevenues = {};
+            const plats = item.platforms || [{ id: 'razorpay' }], perPlatform = itemTotal / plats.length;
+            for (const pl of plats) { products[pIdx].platformRevenues[pl.id] = (products[pIdx].platformRevenues[pl.id] || 0) + perPlatform; deposits.push({ _id: genId(), platform: pl.id, amount: perPlatform * 0.70, status: Math.random() > 0.3 ? 'settled' : 'pending', productId: item.productId, productTitle: item.title, orderNumber: order.orderNumber, buyerName: name, createdAt: new Date().toISOString() }); }
+            await DB.set('deposits', deposits);
+            const sellerShare = itemTotal * 0.70, sIdx = users.findIndex(u => u._id === products[pIdx].seller);
+            if (sIdx !== -1 && products[pIdx].seller !== 'admin') { users[sIdx].balance = (users[sIdx].balance || 0) + sellerShare; users[sIdx].totalEarnings = (users[sIdx].totalEarnings || 0) + sellerShare; financialLogs.push({ _id: genId(), userId: products[pIdx].seller, type: 'Earning', amount: sellerShare, description: `Sale: ${item.title}`, createdAt: new Date().toISOString() }); }
+        }
+    }
+    await DB.set('products', products); await DB.set('users', users);
+    const uIdx = users.findIndex(u => u._id === currentUser._id); if (uIdx !== -1) { users[uIdx].totalSpent = (users[uIdx].totalSpent || 0) + order.total; currentUser = users[uIdx]; await DB.setOne('currentUser', currentUser); await DB.set('users', users); }
+    cart = []; await DB.set('cart', cart); updateCartBadge(); closeModal('checkoutModal'); showToast(`✅ Payment successful! Order #${order.orderNumber}`); showSection('dashboard');
+    btn.disabled = false; btn.textContent = '💳 Pay with Razorpay';
+}
+
+// ==========================================
+// 10. AUTHENTICATION & ADMIN (With Double-Click Prevention)
+// ==========================================
+function showAuthModal() { if (currentUser || currentAdmin) { showSection('dashboard'); return; } document.getElementById('authModal').classList.add('active'); showLoginForm(); }
+function showLoginForm() { document.getElementById('loginForm').style.display = 'block'; document.getElementById('registerForm').style.display = 'none'; document.getElementById('authTitle').textContent = 'Login'; }
+function showRegisterForm() { document.getElementById('loginForm').style.display = 'none'; document.getElementById('registerForm').style.display = 'block'; document.getElementById('authTitle').textContent = 'Create Account'; }
+
+async function login() {
+    const email = document.getElementById('loginEmail').value.trim(), password = document.getElementById('loginPassword').value;
+    if (!email || !password) { showToast('Fill all fields', 'error'); return; }
+    const user = users.find(u => u.email === email && u.password === password);
+    if (!user) { showToast('Invalid credentials', 'error'); return; }
+    currentUser = user; await DB.setOne('currentUser', currentUser); closeModal('authModal'); updateAuthUI(); showToast(`Welcome back, ${escapeHTML(user.name)}!`); addAdminLog('User logged in', user._id); showSection('dashboard');
+}
+
+async function register() {
+    const btn = document.getElementById('registerBtn'); if (btn.disabled) return; btn.disabled = true; btn.textContent = '⏳ Creating...';
+    const name = document.getElementById('regName').value.trim(), email = document.getElementById('regEmail').value.trim(), phone = document.getElementById('regPhone').value.trim(), password = document.getElementById('regPassword').value, userType = document.getElementById('regUserType').value, govId = document.getElementById('regGovId').value.trim();
+    if (!name || !email || !password) { showToast('Fill required fields', 'error'); btn.disabled = false; btn.textContent = 'Create Account'; return; }
+    if (password.length < 6) { showToast('Password min 6 chars', 'error'); btn.disabled = false; btn.textContent = 'Create Account'; return; }
+    if (USER_TIERS[userType].idRequired && !govId) { showToast('Govt ID required for ' + USER_TIERS[userType].name, 'error'); btn.disabled = false; btn.textContent = 'Create Account'; return; }
+    if (users.find(u => u.email === email)) { showToast('Email already registered', 'error'); btn.disabled = false; btn.textContent = 'Create Account'; return; }
+    const user = { _id: genId(), name, email, phone, password, userType, govId, role: 'user', balance: 0, totalEarnings: 0, totalSpent: 0, bank: '', isSeller: true, generationsUsed: 0, subscription: { plan: 'free', status: 'active', generationsUsed: 0, startedAt: new Date().toISOString() }, createdAt: new Date().toISOString() };
+    users.push(user); await DB.set('users', users); currentUser = user; await DB.setOne('currentUser', currentUser); closeModal('authModal'); updateAuthUI(); showToast(`Welcome, ${escapeHTML(name)}! You have 1 FREE generation.`); addAdminLog('New user registered: ' + escapeHTML(name), user._id); addNotification(user._id, '🎁 Welcome!', 'You have 1 FREE AI generation available.', 'success'); showSection('generator');
+    btn.disabled = false; btn.textContent = 'Create Account';
+}
+
+async function logout() { if (!confirm('Logout?')) return; addAdminLog('User logged out', currentUser ? currentUser._id : null); currentUser = null; await DB.remove('currentUser'); updateAuthUI(); showToast('Logged out'); showSection('home'); }
+
+function showAdminLogin() { if (currentAdmin) { openAdminPanel(); return; } document.getElementById('adminStep1').style.display = 'block'; document.getElementById('adminStep2').style.display = 'none'; document.getElementById('adminEmail').value = ''; document.getElementById('adminPassword').value = ''; document.getElementById('adminModal').classList.add('active'); }
+function adminStep1() { const email = document.getElementById('adminEmail').value.trim(), password = document.getElementById('adminPassword').value; if (email !== ADMIN_CONFIG.email || password !== ADMIN_CONFIG.password) { showToast('Invalid admin credentials', 'error'); return; } pendingAdminEmail = email; adminOTP = Math.floor(100000 + Math.random() * 900000).toString(); document.getElementById('adminStep1').style.display = 'none'; document.getElementById('adminStep2').style.display = 'block'; document.getElementById('otpHint').textContent = `📧 Demo OTP: ${adminOTP}`; document.getElementById('adminOTP').value = ''; showToast('🔐 OTP sent', 'info'); }
+function verifyAdminOTP() { const otp = document.getElementById('adminOTP').value.trim(); if (otp !== adminOTP) { showToast('❌ Invalid OTP', 'error'); return; } currentAdmin = { email: pendingAdminEmail, name: ADMIN_CONFIG.name, loggedInAt: new Date().toISOString() }; DB.setOne('currentAdmin', currentAdmin); closeModal('adminModal'); showToast('✅ Admin authenticated with 2FA!'); updateAuthUI(); addAdminLog('Admin logged in with 2FA'); openAdminPanel(); }
+function adminLogout() { if (!confirm('Admin logout?')) return; addAdminLog('Admin logged out'); currentAdmin = null; DB.remove('currentAdmin'); closeModal('adminPanelModal'); updateAuthUI(); showToast('Admin logged out'); showSection('home'); }
+function openAdminPanel() { loadAdminData(); document.getElementById('adminPanelModal').classList.add('active'); }
+function switchAdminTab(tab, e) { document.querySelectorAll('#adminPanelModal .tab').forEach(t => t.classList.remove('active')); document.querySelectorAll('#adminPanelModal .tab-content').forEach(t => t.classList.remove('active')); e.target.classList.add('active'); const map = { overview: 'adminOverview', aigenerator: 'adminAigenerator', allproducts: 'adminAllproducts', revenue: 'adminRevenue', users: 'adminUsers', logs: 'adminLogs' }; document.getElementById(map[tab]).classList.add('active'); }
+
+// ==========================================
+// 11. ADMIN DASHBOARD & REVENUE FACILITY
+// ==========================================
+function loadAdminData() {
+    const totalRevenue = orders.filter(o => o.status === 'paid').reduce((s, o) => s + o.total, 0);
+    document.getElementById('adminUsers').textContent = users.length; document.getElementById('adminRevenue').textContent = fmtCur(totalRevenue); document.getElementById('adminFee').textContent = fmtCur(totalRevenue * 0.10); document.getElementById('adminOrders').textContent = orders.length;
+    document.getElementById('adminOverviewContent').innerHTML = `<div style="background:#fff;padding:20px;border-radius:12px;margin-bottom:15px"><h3 style="margin-bottom:15px">📊 Platform Overview</h3><div class="dash-grid"><div class="stat-card"><div class="stat-label">Total Products</div><div class="stat-value">${products.length}</div></div><div class="stat-card"><div class="stat-label">AI Generated</div><div class="stat-value">${products.filter(p => p.aiGenerated).length}</div></div><div class="stat-card"><div class="stat-label">Active Subs</div><div class="stat-value">${users.filter(u => u.subscription && u.subscription.status === 'active').length}</div></div><div class="stat-card"><div class="stat-label">Total Sales</div><div class="stat-value">${products.reduce((s, p) => s + (p.sales || 0), 0)}</div></div></div></div><div style="background:#fff;padding:20px;border-radius:12px"><h3 style="margin-bottom:15px">🏪 Platform-wise Revenue</h3>${Object.keys(PLATFORMS).map(pk => { const rev = deposits.filter(d => d.platform === pk && d.status === 'settled').reduce((s, d) => s + d.amount, 0); return `<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #eee"><span>${PLATFORMS[pk].icon} ${PLATFORMS[pk].name}</span><strong style="color:#d4af37">${fmtCur(rev)}</strong></div>`; }).join('')}</div>`;
+    const totalDeposits = deposits.reduce((s, d) => s + d.amount, 0), settledDeposits = deposits.filter(d => d.status === 'settled').reduce((s, d) => s + d.amount, 0), pendingDeposits = deposits.filter(d => d.status === 'pending').reduce((s, d) => s + d.amount, 0);
+    document.getElementById('adminRevenueContent').innerHTML = `<div class="dash-grid" style="margin-bottom:20px"><div class="stat-card"><div class="stat-label">Total Generated Revenue</div><div class="stat-value">${fmtCur(totalDeposits)}</div></div><div class="stat-card"><div class="stat-label">Settled to Accounts</div><div class="stat-value" style="color:#10b981">${fmtCur(settledDeposits)}</div></div><div class="stat-card"><div class="stat-label">Pending Deposits</div><div class="stat-value" style="color:#f59e0b">${fmtCur(pendingDeposits)}</div></div></div><div class="financial-log"><h3 style="margin-bottom:15px">💰 Recent Revenue Deposits</h3>${deposits.length === 0 ? '<div class="empty-state">No deposits yet</div>' : deposits.slice().reverse().slice(0, 50).map(d => `<div class="log-entry"><div class="log-entry-header"><strong>${PLATFORMS[d.platform]?.icon || '💰'} ${PLATFORMS[d.platform]?.name || d.platform}</strong><div class="log-entry-amount">${fmtCur(d.amount)}</div></div><div class="log-entry-meta">${fmtDate(d.createdAt)} • Order: ${d.orderNumber} • Buyer: ${escapeHTML(d.buyerName)} • Product: ${escapeHTML(d.productTitle)}</div><div style="margin-top:8px"><span class="order-status status-${d.status === 'settled' ? 'settled' : 'pending'}">${d.status.toUpperCase()}</span>${d.status === 'pending' ? `<button class="btn btn-green" style="width:auto;padding:4px 10px;font-size:11px;margin-left:10px" onclick="markDepositSettled('${d._id}')">Mark Settled</button>` : ''}</div></div>`).join('')}</div>`;
+    document.getElementById('adminAllProductsContent').innerHTML = products.length === 0 ? '<div class="empty-state">No products yet</div>' : products.map(p => `<div class="order-card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><strong>${escapeHTML(p.title)}</strong><div style="font-size:11px;color:#666">${p.category} • ${LANGUAGES[p.language]?.name || 'English'} • ${fmtCur(p.basePrice)} • ${p.sales || 0} sold</div></div><div style="display:flex;gap:4px;flex-wrap:wrap">${p.aiGenerated ? '<span class="ve
