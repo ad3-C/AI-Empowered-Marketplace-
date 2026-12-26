@@ -1,14 +1,8 @@
 {
-  "name": "aurelia-marketplace",
-  "version": "1.0.0",
-  "main": "server.js",
   "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "express": "^4.18.2"
-  },
-  "engines": {
-    "node": ">=18.0.0"
+    "prisma:generate": "prisma7 generate",
+    "prisma:push": "prisma7 db push",
+    "build": "npm run prisma:generate && next build",
+    "postinstall": "npm run prisma:generate"
   }
 }
