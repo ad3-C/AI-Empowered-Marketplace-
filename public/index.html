@@ -1927,3 +1927,302 @@ document.getElementById('adminNotificationsList').innerHTML=`
 <div class="notification-panel">
 <h3 style="margin-bottom:15px">🔔 All Notifications</h3>
 ${allNotifs.length===0?'<div class="empty-state">No notifications</div>':all
+// ============ ADMIN TABS ============
+function switchAdminTab(tab,e){
+document.querySelectorAll('#adminPanelModal .tab').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('#adminPanelModal .tab-content').forEach(t=>t.classList.remove('active'));
+e.target.classList.add('active');
+const map={overview:'adminOverview',aigenerator:'adminAigenerator',allproducts:'adminAllproducts',financial:'adminFinancial',users:'adminUsers',logs:'adminLogs',notifications:'adminNotifications'};
+document.getElementById(map[tab]).classList.add('active');
+}
+
+// ============ DASHBOARD ============
+function loadDashboard(){
+if(!currentUser)return;
+const fresh=users.find(u=>u._id===currentUser._id);
+if(fresh)currentUser=fresh;
+const myProducts=products.filter(p=>p.seller===currentUser._id);
+const myOrders=orders.filter(o=>o.user===currentUser._id);
+const totalRevenue=myProducts.reduce((s,p)=>s+(p.revenue||0),0);
+document.getElementById('statRevenue').textContent=fmtCur(totalRevenue);
+document.getElementById('statBalance').textContent=fmtCur(currentUser.balance||0);
+document.getElementById('statOrders').textContent=myOrders.length;
+document.getElementById('statProducts').textContent=myProducts.length;
+updateSubscriptionUI();
+loadOrdersTab();loadProductsTab();loadDepositsTab();loadFinancialLogsTab();loadNotificationsTab();loadSettingsTab();
+}
+
+function switchTab(tab,e){
+document.querySelectorAll('#dashboardSection .tab').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('#dashboardSection .tab-content').forEach(t=>t.classList.remove('active'));
+e.target.classList.add('active');
+document.getElementById(tab+'Tab').classList.add('active');
+}
+
+function loadOrdersTab(){
+const myOrders=orders.filter(o=>o.user===currentUser._id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+document.getElementById('ordersList').innerHTML=myOrders.length===0
+?'<div class="empty-state"><div class="empty-state-icon">📦</div><p>No orders yet</p></div>'
+:myOrders.map(o=>`<div class="order-card">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+<strong>#${o.orderNumber}</strong>
+<span class="order-status status-${o.status}">${o.status.toUpperCase()}</span>
+</div>
+<div style="font-size:12px;color:#666">${o.products.map(p=>p.title+' × '+p.quantity).join(', ')}</div>
+<div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid #eee">
+<span style="color:#666;font-size:11px">${fmtDate(o.createdAt)}</span>
+<strong style="color:#d4af37">${fmtCur(o.total)}</strong>
+</div>
+</div>`).join('');
+}
+
+function loadProductsTab(){
+const myProducts=products.filter(p=>p.seller===currentUser._id);
+document.getElementById('productsList').innerHTML=`
+<button class="btn btn-gold" onclick="showSection('generator')" style="margin-bottom:15px;padding:12px 24px">🧬 Generate New Content</button>
+${myProducts.length===0?'<div class="empty-state"><div class="empty-state-icon">📦</div><p>No products yet</p></div>':myProducts.map(p=>`
+<div class="order-card">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+<div>
+<strong>${p.title}</strong>
+<div style="font-size:11px;color:#666">${p.category} • ${LANGUAGES[p.language]?.name||'English'} • ${fmtCur(p.basePrice)} • ${p.sales||0} sold</div>
+</div>
+<div style="text-align:right">
+<div style="font-weight:bold;color:#10b981">${fmtCur(p.revenue||0)}</div>
+<div style="font-size:10px;color:#666">Revenue</div>
+</div>
+</div>
+</div>`).join('')}`;
+}
+
+function loadDepositsTab(){
+const myProductIds=products.filter(p=>p.seller===currentUser._id).map(p=>p._id);
+const myDeposits=deposits.filter(d=>myProductIds.includes(d.productId)).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+const totalSettled=myDeposits.filter(d=>d.status==='settled').reduce((s,d)=>s+d.amount,0);
+const totalPending=myDeposits.filter(d=>d.status==='pending').reduce((s,d)=>s+d.amount,0);
+document.getElementById('depositsList').innerHTML=`
+<div class="dash-grid">
+<div class="stat-card"><div class="stat-label">Total Settled</div><div class="stat-value" style="color:#10b981">${fmtCur(totalSettled)}</div></div>
+<div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:#f59e0b">${fmtCur(totalPending)}</div></div>
+<div class="stat-card"><div class="stat-label">Total Deposits</div><div class="stat-value">${myDeposits.length}</div></div>
+</div>
+<h3 style="margin:18px 0 12px">💰 Deposit History</h3>
+${myDeposits.length===0?'<div class="empty-state"><div class="empty-state-icon">💰</div><p>No deposits yet</p></div>':myDeposits.map(d=>`
+<div style="background:#fff;padding:12px;border-radius:10px;margin-bottom:8px;border-left:4px solid #10b981">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+<div>
+<strong>${PLATFORMS[d.platform]?.icon||'💰'} ${PLATFORMS[d.platform]?.name||d.platform}</strong>
+<div style="font-size:11px;color:#666">${fmtDate(d.createdAt)} • ${d.productTitle||''}</div>
+</div>
+<div style="text-align:right">
+<div style="font-size:18px;font-weight:bold;color:#10b981">${fmtCur(d.amount)}</div>
+<span class="order-status status-${d.status==='settled'?'paid':'pending'}">${d.status.toUpperCase()}</span>
+</div>
+</div>
+</div>`).join('')}
+<button class="btn-full green" onclick="withdrawFunds()" style="margin-top:15px">💸 Withdraw to Bank</button>`;
+}
+
+function loadFinancialLogsTab(){
+const myLogs=financialLogs.filter(l=>l.userId===currentUser._id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+document.getElementById('financialLogs').innerHTML=`
+<div class="financial-log">
+<h3 style="margin-bottom:12px">💳 My Financial Logs</h3>
+${myLogs.length===0?'<div class="empty-state">No logs yet</div>':myLogs.map(log=>`
+<div class="log-entry">
+<div class="log-entry-header">
+<strong>${log.type}</strong>
+<div class="log-entry-amount">${fmtCur(log.amount)}</div>
+</div>
+<div class="log-entry-meta">${fmtDate(log.createdAt)} • ${log.description||''}</div>
+</div>`).join('')}
+</div>`;
+}
+
+function loadNotificationsTab(){
+const myNotifs=notifications.filter(n=>n.userId===currentUser._id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+document.getElementById('notificationsList').innerHTML=`
+<div class="notification-panel">
+<h3 style="margin-bottom:12px">🔔 My Notifications</h3>
+${myNotifs.length===0?'<div class="empty-state">No notifications</div>':myNotifs.map(n=>`
+<div class="notification-item ${n.type}">
+<div class="notification-header">
+<div class="notification-title">${n.title}</div>
+<div class="notification-time">${fmtDate(n.createdAt)}</div>
+</div>
+<div class="notification-body">${n.message}</div>
+</div>`).join('')}
+</div>`;
+}
+
+function showNotifications(){
+showSection('dashboard');
+setTimeout(()=>{
+document.querySelectorAll('#dashboardSection .tab').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('#dashboardSection .tab-content').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('#dashboardSection .tab')[4].classList.add('active');
+document.getElementById('notificationsTab').classList.add('active');
+loadNotificationsTab();
+},100);
+}
+
+function showFinancialLogs(){
+showSection('dashboard');
+setTimeout(()=>{
+document.querySelectorAll('#dashboardSection .tab').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('#dashboardSection .tab-content').forEach(t=>t.classList.remove('active'));
+document.querySelectorAll('#dashboardSection .tab')[3].classList.add('active');
+document.getElementById('financialTab').classList.add('active');
+loadFinancialLogsTab();
+},100);
+}
+
+function loadSettingsTab(){
+document.getElementById('settingName').value=currentUser.name||'';
+document.getElementById('settingEmail').value=currentUser.email||'';
+document.getElementById('settingPhone').value=currentUser.phone||'';
+document.getElementById('settingBank').value=currentUser.bank||'';
+document.getElementById('settingUserType').value=currentUser.userType||'general';
+document.getElementById('settingGovId').value=currentUser.govId||'';
+}
+
+function saveSettings(){
+currentUser.name=document.getElementById('settingName').value;
+currentUser.phone=document.getElementById('settingPhone').value;
+currentUser.bank=document.getElementById('settingBank').value;
+currentUser.userType=document.getElementById('settingUserType').value;
+currentUser.govId=document.getElementById('settingGovId').value;
+const idx=users.findIndex(u=>u._id===currentUser._id);
+if(idx!==-1){users[idx]=currentUser;DB.set('users',users);DB.setOne('currentUser',currentUser)}
+updateAuthUI();
+addAdminLog('User updated settings',currentUser._id);
+showToast('✅ Settings saved!');
+}
+
+function withdrawFunds(){
+if(!currentUser.bank){showToast('Add bank details first','error');return}
+const amount=parseFloat(prompt(`Withdrawal amount:\n\nAvailable: ${fmtCur(currentUser.balance||0)}\nMin: ₹100`));
+if(!amount||isNaN(amount))return;
+if(amount<100){showToast('Minimum ₹100','error');return}
+if(amount>(currentUser.balance||0)){showToast('Insufficient balance','error');return}
+currentUser.balance-=amount;
+const idx=users.findIndex(u=>u._id===currentUser._id);
+if(idx!==-1){users[idx]=currentUser;DB.set('users',users);DB.setOne('currentUser',currentUser)}
+financialLogs.push({
+_id:genId(),userId:currentUser._id,type:'Withdrawal',amount:amount,
+description:`Withdrawn to ${currentUser.bank}`,
+createdAt:new Date().toISOString()
+});
+DB.set('financialLogs',financialLogs);
+addAdminLog(`User withdrew ${fmtCur(amount)}`,currentUser._id);
+showToast(`✅ ${fmtCur(amount)} withdrawal initiated`);
+loadDashboard();
+}
+
+// ============ CHECKOUT ============
+function showCheckoutModal(){
+if(!currentUser){showToast('Login first','error');showAuthModal();return}
+if(cart.length===0){showToast('Cart empty','error');return}
+const userTier=currentUser.userType||'general';
+const total=calcCartTotal();
+document.getElementById('checkoutTotal').textContent=fmtCur(total);
+document.getElementById('checkoutTier').textContent=USER_TIERS[userTier].name;
+document.getElementById('checkoutPercentage').textContent=USER_TIERS[userTier].percentage;
+document.getElementById('checkName').value=currentUser.name||'';
+document.getElementById('checkEmail').value=currentUser.email||'';
+document.getElementById('checkPhone').value=currentUser.phone||'';
+document.getElementById('checkoutModal').classList.add('active');
+}
+
+function calcCartTotal(){
+const userTier=currentUser?currentUser.userType||'general':'general';
+return cart.reduce((s,i)=>{
+const p=products.find(x=>x._id===i.productId);
+if(!p)return s;
+const tierPrice=p.basePrice*USER_TIERS[userTier].percentage/100;
+return s+(tierPrice*i.quantity);
+},0);
+}
+
+function processPayment(){
+const name=document.getElementById('checkName').value.trim();
+const email=document.getElementById('checkEmail').value.trim();
+const phone=document.getElementById('checkPhone').value.trim();
+const address=document.getElementById('checkAddress').value.trim();
+if(!name||!email||!phone||!address){showToast('Fill all fields','error');return}
+const total=calcCartTotal();
+const order={
+_id:genId(),orderNumber:'ORD-'+Date.now(),
+user:currentUser._id,buyerName:name,buyerEmail:email,buyerPhone:phone,
+products:cart.map(i=>{const p=products.find(x=>x._id===i.productId);const userTier=currentUser.userType||'general';const tierPrice=p.basePrice*USER_TIERS[userTier].percentage/100;return{productId:i.productId,title:p.title,quantity:i.quantity,basePrice:p.basePrice,tierPrice:tierPrice,seller:p.seller,platforms:p.platforms||[]}}),
+total,platformFee:total*0.10,sellerAmount:total*0.70,adminAmount:total*0.20,
+shippingAddress:{name,email,phone,address},
+status:'paid',razorpayPaymentId:'pay_'+Date.now(),
+createdAt:new Date().toISOString()
+};
+orders.push(order);DB.set('orders',orders);
+financialLogs.push({
+_id:genId(),userId:currentUser._id,type:'Purchase',amount:total,
+description:`Order #${order.orderNumber}`,
+createdAt:new Date().toISOString()
+});
+DB.set('financialLogs',financialLogs);
+addAdminLog(`Purchase: ${fmtCur(total)} - Order #${order.orderNumber}`,currentUser._id);
+order.products.forEach(item=>{
+const pIdx=products.findIndex(p=>p._id===item.productId);
+if(pIdx!==-1){
+const itemTotal=item.tierPrice*item.quantity;
+products[pIdx].sales=(products[pIdx].sales||0)+item.quantity;
+products[pIdx].stock=(products[pIdx].stock||100)-item.quantity;
+products[pIdx].revenue=(products[pIdx].revenue||0)+itemTotal;
+if(!products[pIdx].platformRevenues)products[pIdx].platformRevenues={};
+const plats=item.platforms||[{id:'razorpay'}];
+const perPlatform=itemTotal/plats.length;
+plats.forEach(pl=>{
+products[pIdx].platformRevenues[pl.id]=(products[pIdx].platformRevenues[pl.id]||0)+perPlatform;
+deposits.push({
+_id:genId(),platform:pl.id,amount:perPlatform*0.70,
+status:Math.random()>0.3?'settled':'pending',
+productId:item.productId,productTitle:item.title,
+orderNumber:order.orderNumber,buyerName:name,
+createdAt:new Date().toISOString()
+});
+});
+const sellerShare=itemTotal*0.70;
+const sIdx=users.findIndex(u=>u._id===products[pIdx].seller);
+if(sIdx!==-1&&products[pIdx].seller!=='admin'){
+users[sIdx].balance=(users[sIdx].balance||0)+sellerShare;
+users[sIdx].totalEarnings=(users[sIdx].totalEarnings||0)+sellerShare;
+financialLogs.push({
+_id:genId(),userId:products[pIdx].seller,type:'Earning',amount:sellerShare,
+description:`Sale: ${item.title}`,
+createdAt:new Date().toISOString()
+});
+}
+}
+});
+DB.set('products',products);DB.set('users',users);DB.set('deposits',deposits);DB.set('financialLogs',financialLogs);
+const uIdx=users.findIndex(u=>u._id===currentUser._id);
+if(uIdx!==-1){users[uIdx].totalSpent=(users[uIdx].totalSpent||0)+order.total;currentUser=users[uIdx];DB.setOne('currentUser',currentUser);DB.set('users',users)}
+cart=[];DB.set('cart',cart);updateCartBadge();
+closeModal('checkoutModal');
+showToast(`✅ Payment successful! Order #${order.orderNumber}`);
+showSection('dashboard');
+}
+
+// ============ INIT ============
+document.addEventListener('DOMContentLoaded',()=>{
+updateCartBadge();
+updateAuthUI();
+if(products.length===0){
+showToast('🌊 Welcome! Generate your first content','info');
+}
+loadFeatured();
+updateAudienceInsights('business');
+setInterval(()=>{
+if(currentUser)checkSubscriptionExpiry();
+},60000);
+});
+</script>
+</body>
+</html>
