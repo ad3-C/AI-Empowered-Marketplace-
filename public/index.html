@@ -1467,4 +1467,342 @@ function loadAdminData() {
         <div style="background:#fff;padding:20px;border-radius:12px;margin-bottom:15px">
             <h3 style="margin-bottom:15px">📊 Platform Overview</h3>
             <div class="dash-grid">
-                <div class="stat-card"><div class="stat-label">Tot
+al Products</div><div class="stat-value">${products.length}</div></div>
+                <div class="stat-card"><div class="stat-label">AI Generated</div><div class="stat-value">${products.filter(p => p.aiGenerated).length}</div></div>
+                <div class="stat-card"><div class="stat-label">Active Subs</div><div class="stat-value">${users.filter(u => u.subscription && u.subscription.status === 'active').length}</div></div>
+                <div class="stat-card"><div class="stat-label">Total Sales</div><div class="stat-value">${products.reduce((s, p) => s + (p.sales || 0), 0)}</div></div>
+            </div>
+        </div>
+        <div style="background:#fff;padding:20px;border-radius:12px">
+            <h3 style="margin-bottom:15px">🏪 Platform-wise Revenue</h3>
+            ${Object.keys(PLATFORMS).map(pk => {
+                const rev = deposits.filter(d => d.platform === pk && d.status === 'settled').reduce((s, d) => s + d.amount, 0);
+                return `<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #eee">
+                    <span>${PLATFORMS[pk].icon} ${PLATFORMS[pk].name}</span>
+                    <strong style="color:#d4af37">${fmtCur(rev)}</strong>
+                </div>`;
+            }).join('')}
+        </div>`;
+
+    // Revenue & Deposits Facility
+    const totalDeposits = deposits.reduce((s, d) => s + d.amount, 0);
+    const settledDeposits = deposits.filter(d => d.status === 'settled').reduce((s, d) => s + d.amount, 0);
+    const pendingDeposits = deposits.filter(d => d.status === 'pending').reduce((s, d) => s + d.amount, 0);
+
+    document.getElementById('adminRevenueContent').innerHTML = `
+        <div class="dash-grid" style="margin-bottom:20px">
+            <div class="stat-card"><div class="stat-label">Total Generated Revenue</div><div class="stat-value">${fmtCur(totalDeposits)}</div></div>
+            <div class="stat-card"><div class="stat-label">Settled to Accounts</div><div class="stat-value" style="color:#10b981">${fmtCur(settledDeposits)}</div></div>
+            <div class="stat-card"><div class="stat-label">Pending Deposits</div><div class="stat-value" style="color:#f59e0b">${fmtCur(pendingDeposits)}</div></div>
+        </div>
+        <div class="financial-log">
+            <h3 style="margin-bottom:15px">💰 Recent Revenue Deposits (Customer & Platform)</h3>
+            ${deposits.length === 0 ? '<div class="empty-state">No deposits yet</div>' : deposits.slice().reverse().slice(0, 50).map(d => `
+                <div class="log-entry">
+                    <div class="log-entry-header">
+                        <strong>${PLATFORMS[d.platform]?.icon || '💰'} ${PLATFORMS[d.platform]?.name || d.platform}</strong>
+                        <div class="log-entry-amount">${fmtCur(d.amount)}</div>
+                    </div>
+                    <div class="log-entry-meta">${fmtDate(d.createdAt)} • Order: ${d.orderNumber} • Buyer: ${d.buyerName} • Product: ${d.productTitle}</div>
+                    <div style="margin-top:8px"><span class="order-status status-${d.status === 'settled' ? 'settled' : 'pending'}">${d.status.toUpperCase()}</span>
+                    ${d.status === 'pending' ? `<button class="btn btn-green" style="width:auto;padding:4px 10px;font-size:11px;margin-left:10px" onclick="markDepositSettled('${d._id}')">Mark Settled</button>` : ''}</div>
+                </div>
+            `).join('')}
+        </div>`;
+
+    document.getElementById('adminAllProductsContent').innerHTML = products.length === 0
+        ? '<div class="empty-state">No products yet</div>'
+        : products.map(p => `<div class="order-card">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                <div>
+                    <strong>${p.title}</strong>
+                    <div style="font-size:11px;color:#666">${p.category} • ${LANGUAGES[p.language]?.name || 'English'} • ${fmtCur(p.basePrice)} • ${p.sales || 0} sold</div>
+                </div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap">
+                    ${p.aiGenerated ? '<span class="verification-badge">🧬 AI</span>' : ''}
+                    ${p.qualityScore ? `<span class="verification-badge">⭐ ${p.qualityScore}</span>` : ''}
+                </div>
+            </div>
+        </div>`).join('');
+
+    document.getElementById('adminUsersList').innerHTML = users.length === 0
+        ? '<div class="empty-state">No users yet</div>'
+        : users.map(u => {
+            const sub = u.subscription || { plan: 'free', status: 'active' };
+            return `<div class="order-card">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                    <div>
+                        <strong>${u.name}</strong>
+                        <div style="font-size:11px;color:#666">${u.email} • ${USER_TIERS[u.userType || 'general'].name}</div>
+                        <div style="font-size:10px;color:#888">Sub: ${SUBSCRIPTION_PLANS[sub.plan]?.name || 'Free'} • ${sub.status || 'active'}</div>
+                        ${u.govId ? `<div style="font-size:10px;color:#888">ID: ${u.govId.substring(0, 4)}****</div>` : ''}
+                    </div>
+                    <div style="text-align:right">
+                        <div style="font-weight:bold;color:#10b981">${fmtCur(u.balance || 0)}</div>
+                        <div style="font-size:10px;color:#666">Balance</div>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+
+    document.getElementById('adminLogsList').innerHTML = adminLogs.length === 0
+        ? '<div class="empty-state">No logs yet</div>'
+        : adminLogs.slice().reverse().slice(0, 100).map(log => `
+            <div class="admin-log">
+                <div class="admin-log-header">
+                    <div class="admin-log-user">👤 ${log.userName || 'System'}</div>
+                    <div class="admin-log-time">${fmtDate(log.timestamp)}</div>
+                </div>
+                <div class="admin-log-action">${log.action}</div>
+            </div>`).join('');
+}
+
+async function markDepositSettled(depositId) {
+    const idx = deposits.findIndex(d => d._id === depositId);
+    if (idx !== -1) {
+        deposits[idx].status = 'settled';
+        await DB.set('deposits', deposits);
+        showToast('✅ Deposit marked as settled');
+        loadAdminData();
+    }
+}
+
+// ==========================================
+// 13. USER DASHBOARD FUNCTIONS
+// ==========================================
+function loadDashboard() {
+    if (!currentUser) return;
+    const fresh = users.find(u => u._id === currentUser._id);
+    if (fresh) currentUser = fresh;
+    const myProducts = products.filter(p => p.seller === currentUser._id);
+    const myOrders = orders.filter(o => o.user === currentUser._id);
+    const totalRevenue = myProducts.reduce((s, p) => s + (p.revenue || 0), 0);
+    
+    document.getElementById('statRevenue').textContent = fmtCur(totalRevenue);
+    document.getElementById('statBalance').textContent = fmtCur(currentUser.balance || 0);
+    document.getElementById('statOrders').textContent = myOrders.length;
+    document.getElementById('statProducts').textContent = myProducts.length;
+    
+    updateSubscriptionUI();
+    loadOrdersTab(); loadProductsTab(); loadDepositsTab(); loadFinancialLogsTab(); loadNotificationsTab(); loadSettingsTab();
+}
+
+function switchTab(tab, e) {
+    document.querySelectorAll('#dashboardSection .tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#dashboardSection .tab-content').forEach(t => t.classList.remove('active'));
+    e.target.classList.add('active');
+    document.getElementById(tab + 'Tab').classList.add('active');
+}
+
+function loadOrdersTab() {
+    const myOrders = orders.filter(o => o.user === currentUser._id).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    document.getElementById('ordersList').innerHTML = myOrders.length === 0
+        ? '<div class="empty-state"><div class="empty-state-icon">📦</div><p>No orders yet</p></div>'
+        : myOrders.map(o => `<div class="order-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+                <strong>#${o.orderNumber}</strong>
+                <span class="order-status status-${o.status}">${o.status.toUpperCase()}</span>
+            </div>
+            <div style="font-size:12px;color:#666">${o.products.map(p => p.title + ' × ' + p.quantity).join(', ')}</div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid #eee">
+                <span style="color:#666;font-size:11px">${fmtDate(o.createdAt)}</span>
+                <strong style="color:#d4af37">${fmtCur(o.total)}</strong>
+            </div>
+        </div>`).join('');
+}
+
+function loadProductsTab() {
+    const myProducts = products.filter(p => p.seller === currentUser._id);
+    document.getElementById('productsList').innerHTML = `
+        <button class="btn btn-gold" onclick="showSection('generator')" style="margin-bottom:15px;padding:12px 24px">🧬 Generate New Content</button>
+        ${myProducts.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">📦</div><p>No products yet</p></div>' : myProducts.map(p => `
+        <div class="order-card">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                <div>
+                    <strong>${p.title}</strong>
+                    <div style="font-size:11px;color:#666">${p.category} • ${LANGUAGES[p.language]?.name || 'English'} • ${fmtCur(p.basePrice)} • ${p.sales || 0} sold</div>
+                </div>
+                <div style="text-align:right">
+                    <div style="font-weight:bold;color:#10b981">${fmtCur(p.revenue || 0)}</div>
+                    <div style="font-size:10px;color:#666">Revenue</div>
+                </div>
+            </div>
+        </div>`).join('')}`;
+}
+
+function loadDepositsTab() {
+    const myProductIds = products.filter(p => p.seller === currentUser._id).map(p => p._id);
+    const myDeposits = deposits.filter(d => myProductIds.includes(d.productId)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const totalSettled = myDeposits.filter(d => d.status === 'settled').reduce((s, d) => s + d.amount, 0);
+    const totalPending = myDeposits.filter(d => d.status === 'pending').reduce((s, d) => s + d.amount, 0);
+
+    document.getElementById('depositsList').innerHTML = `
+        <div class="dash-grid">
+            <div class="stat-card"><div class="stat-label">Total Settled</div><div class="stat-value" style="color:#10b981">${fmtCur(totalSettled)}</div></div>
+            <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" style="color:#f59e0b">${fmtCur(totalPending)}</div></div>
+            <div class="stat-card"><div class="stat-label">Total Deposits</div><div class="stat-value">${myDeposits.length}</div></div>
+        </div>
+        <h3 style="margin:18px 0 12px">💰 Deposit History</h3>
+        ${myDeposits.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">💰</div><p>No deposits yet</p></div>' : myDeposits.map(d => `
+        <div style="background:#fff;padding:12px;border-radius:10px;margin-bottom:8px;border-left:4px solid #10b981">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+                <div>
+                    <strong>${PLATFORMS[d.platform]?.icon || '💰'} ${PLATFORMS[d.platform]?.name || d.platform}</strong>
+                    <div style="font-size:11px;color:#666">${fmtDate(d.createdAt)} • ${d.productTitle || ''}</div>
+                </div>
+                <div style="text-align:right">
+                    <div style="font-size:18px;font-weight:bold;color:#10b981">${fmtCur(d.amount)}</div>
+                    <span class="order-status status-${d.status === 'settled' ? 'settled' : 'pending'}">${d.status.toUpperCase()}</span>
+                </div>
+            </div>
+        </div>`).join('')}
+        <button class="btn-full green" onclick="withdrawFunds()" style="margin-top:15px">💸 Withdraw to Bank</button>`;
+}
+
+function loadFinancialLogsTab() {
+    const myLogs = financialLogs.filter(l => l.userId === currentUser._id).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    document.getElementById('financialLogs').innerHTML = `
+        <div class="financial-log">
+            <h3 style="margin-bottom:12px">💳 My Financial Logs</h3>
+            ${myLogs.length === 0 ? '<div class="empty-state">No logs yet</div>' : myLogs.map(log => `
+            <div class="log-entry">
+                <div class="log-entry-header">
+                    <strong>${log.type}</strong>
+                    <div class="log-entry-amount">${fmtCur(log.amount)}</div>
+                </div>
+                <div class="log-entry-meta">${fmtDate(log.createdAt)} • ${log.description || ''}</div>
+            </div>`).join('')}
+        </div>`;
+}
+
+function loadNotificationsTab() {
+    const myNotifs = notifications.filter(n => n.userId === currentUser._id).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    document.getElementById('notificationsList').innerHTML = `
+        <div class="notification-panel">
+            <h3 style="margin-bottom:12px">🔔 My Notifications</h3>
+            ${myNotifs.length === 0 ? '<div class="empty-state">No notifications</div>' : myNotifs.map(n => `
+            <div class="notification-item ${n.type}">
+                <div class="notification-header">
+                    <div class="notification-title">${n.title}</div>
+                    <div class="notification-time">${fmtDate(n.createdAt)}</div>
+                </div>
+                <div class="notification-body">${n.message}</div>
+            </div>`).join('')}
+        </div>`;
+}
+
+function showNotifications() {
+    showSection('dashboard');
+    setTimeout(() => {
+        document.querySelectorAll('#dashboardSection .tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('#dashboardSection .tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('#dashboardSection .tab')[4].classList.add('active');
+        document.getElementById('notificationsTab').classList.add('active');
+        loadNotificationsTab();
+    }, 100);
+}
+
+function showFinancialLogs() {
+    showSection('dashboard');
+    setTimeout(() => {
+        document.querySelectorAll('#dashboardSection .tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('#dashboardSection .tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('#dashboardSection .tab')[3].classList.add('active');
+        document.getElementById('financialTab').classList.add('active');
+        loadFinancialLogsTab();
+    }, 100);
+}
+
+function loadSettingsTab() {
+    document.getElementById('settingName').value = currentUser.name || '';
+    document.getElementById('settingEmail').value = currentUser.email || '';
+    document.getElementById('settingPhone').value = currentUser.phone || '';
+    document.getElementById('settingBank').value = currentUser.bank || '';
+    document.getElementById('settingUserType').value = currentUser.userType || 'general';
+    document.getElementById('settingGovId').value = currentUser.govId || '';
+}
+
+async function saveSettings() {
+    currentUser.name = document.getElementById('settingName').value;
+    currentUser.phone = document.getElementById('settingPhone').value;
+    currentUser.bank = document.getElementById('settingBank').value;
+    currentUser.userType = document.getElementById('settingUserType').value;
+    currentUser.govId = document.getElementById('settingGovId').value;
+    const idx = users.findIndex(u => u._id === currentUser._id);
+    if (idx !== -1) { users[idx] = currentUser; await DB.set('users', users); await DB.setOne('currentUser', currentUser); }
+    updateAuthUI();
+    addAdminLog('User updated settings', currentUser._id);
+    showToast('✅ Settings saved!');
+}
+
+async function withdrawFunds() {
+    if (!currentUser.bank) { showToast('Add bank details first', 'error'); return; }
+    const amount = parseFloat(prompt(`Withdrawal amount:\n\nAvailable: ${fmtCur(currentUser.balance || 0)}\nMin: ₹100`));
+    if (!amount || isNaN(amount)) return;
+    if (amount < 100) { showToast('Minimum ₹100', 'error'); return; }
+    if (amount > (currentUser.balance || 0)) { showToast('Insufficient balance', 'error'); return; }
+    
+    currentUser.balance -= amount;
+    const idx = users.findIndex(u => u._id === currentUser._id);
+    if (idx !== -1) { users[idx] = currentUser; await DB.set('users', users); await DB.setOne('currentUser', currentUser); }
+    
+    financialLogs.push({
+        _id: genId(), userId: currentUser._id, type: 'Withdrawal', amount: amount,
+        description: `Withdrawn to ${currentUser.bank}`,
+        createdAt: new Date().toISOString()
+    });
+    await DB.set('financialLogs', financialLogs);
+    addAdminLog(`User withdrew ${fmtCur(amount)}`, currentUser._id);
+    showToast(`✅ ${fmtCur(amount)} withdrawal initiated`);
+    loadDashboard();
+}
+
+// ==========================================
+// 14. INITIALIZATION & UTILS
+// ==========================================
+function updatePriceSuggestion() {
+    const topic = document.getElementById('genTopic').value.trim();
+    const category = document.getElementById('genCategory').value;
+    if (!topic) return;
+    const basePrices = { business: 799, technology: 999, health: 699, education: 599, research: 1299 };
+    const base = basePrices[category] || 799;
+    const complexity = Math.min(1.5, 0.8 + (topic.length / 100));
+    const min = Math.round(base * 0.6 * complexity);
+    const recommended = Math.round(base * complexity);
+    const max = Math.round(base * 1.8 * complexity);
+    document.getElementById('priceMin').textContent = fmtCur(min);
+    document.getElementById('priceRecommended').textContent = fmtCur(recommended);
+    document.getElementById('priceMax').textContent = fmtCur(max);
+    document.getElementById('genPrice').value = recommended;
+    updateTierPrices();
+    updateAudienceInsights(category);
+}
+
+function updateTierPrices() {
+    const price = parseFloat(document.getElementById('genPrice').value) || 0;
+    document.getElementById('priceGeneral').textContent = fmtCur(price * 0.20);
+    document.getElementById('priceResearcher').textContent = fmtCur(price * 0.15);
+    document.getElementById('priceStudent').textContent = fmtCur(price * 0.10);
+}
+
+function updateAudienceInsights(category) {
+    const insights = {
+        business: [{ label: 'Corporate Professionals', value: 85 }, { label: 'Entrepreneurs', value: 78 }, { label: 'MBA Students', value: 72 }, { label: 'Consultants', value: 68 }],
+        technology: [{ label: 'Software Engineers', value: 92 }, { label: 'Data Scientists', value: 88 }, { label: 'Tech Leaders', value: 75 }, { label: 'Students (CS/IT)', value: 82 }],
+        health: [{ label: 'Medical Professionals', value: 90 }, { label: 'Health Enthusiasts', value: 78 }, { label: 'Researchers', value: 85 }, { label: 'General Public', value: 65 }],
+        education: [{ label: 'Teachers/Educators', value: 88 }, { label: 'Students', value: 95 }, { label: 'Parents', value: 72 }, { label: 'Lifelong Learners', value: 80 }],
+        research: [{ label: 'Academic Researchers', value: 95 }, { label: 'PhD Scholars', value: 90 }, { label: 'Industry Analysts', value: 78 }, { label: 'Policy Makers', value: 70 }]
+    };
+    const data = insights[category] || insights.business;
+    document.getElementById('audienceInsights').innerHTML = data.map(d => `
+        <div class="insight-bar">
+            <div class="insight-bar-label"><span>${d.label}</span><span style="font-weight:bold;color:#d4af37">${d.value}%</span></div>
+            <div class="insight-bar-track"><div class="insight-bar-fill" style="width:${d.value}%"></div></div>
+        </div>`).join('');
+}
+
+// Start the application
+initState();
+</script>
+</body>
+</html>
